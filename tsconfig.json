@@ -4,6 +4,7 @@
     "module": "ESNext",
     "target": "ES2022",
     "moduleResolution": "bundler",
+    "allowJs": true,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,

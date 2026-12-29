@@ -1,10 +1,19 @@
 # Code Quest – Đấu trường lập trình
 
-**[Chơi trực tuyến trên GitHub Pages](https://quochung0902.github.io/code-quest/)** · Không cần tài khoản. Tiến trình lưu trên trình duyệt của từng máy.
+**[Chơi trực tuyến trên GitHub Pages](https://quochung0902.github.io/code-quest/)** · Chơi khách trên máy hoặc đăng nhập để đồng bộ qua Supabase.
 
 Trò chơi học Python bằng tiếng Việt, gồm **10 vùng, 50 màn, 10 Boss**, tối đa 2.500 XP và 150 sao. Học sinh viết Python thật trong trình duyệt, điều khiển robot và sửa chương trình. Tiến trình 15 màn của phiên bản trước vẫn dùng được khi chạy cùng địa chỉ.
 
 ![Code Quest](public/hero.png)
+
+## Dùng trong lớp
+
+1. Chọn **Đăng nhập / Đăng ký** rồi **Chưa có tài khoản? Đăng ký**. Dùng biệt danh, tên đăng nhập 4–24 ký tự gồm chữ không dấu, số hoặc gạch dưới và mật khẩu riêng ít nhất 10 ký tự. Vai trò tự chọn một lần, không xác minh tư cách giáo viên. Không thu email cá nhân và chưa có phục hồi mật khẩu qua email.
+2. Giáo viên vào **Lớp học** → **Tạo lớp**, gửi riêng mã 12 ký tự cho học sinh. Chọn một trong 50 màn, nhập lời nhắn nếu cần và bấm **Giao bài**. Có thể đổi tên lớp, đổi mã mời, thu hồi bài hoặc xóa học sinh. Đổi mã không xóa thành viên hiện tại.
+3. Học sinh chọn **Lớp học** → nhập mã → **Tham gia lớp** → **Làm bài**. Chỉ tham gia lớp của giáo viên đã biết. Khi vào lớp, học sinh chia sẻ biệt danh, mã định danh, số màn đã hoàn thành và kết quả bài được giao với chủ lớp. Học sinh không thấy điểm của nhau.
+4. Nhấn **Nộp bài** và đợi lưu xong. Một lần nộp đúng được tính cho mọi lớp đang giao cùng màn. Bài được giao có thể làm trước lộ trình nhưng không tự mở các màn ở giữa. Màn đã qua trước ngày giao cần nộp lại. Điểm cao nhất và thời gian nộp đúng gần nhất được lưu, không lưu mã nguồn. Rời lớp hoặc bị xóa khỏi lớp sẽ xóa kết quả lớp đó nhưng giữ tiến trình cá nhân. Thu hồi bài xóa kết quả của bài trong lớp.
+5. Giáo viên bấm **Làm mới** và chọn từng học sinh để xem kết quả. CSV ghi số sao, số 0 nghĩa là chưa hoàn thành. Kết quả chấm phía trình duyệt dùng cho luyện tập, không dùng làm bằng chứng thi cử.
+6. Trên máy dùng chung, không lưu mật khẩu vào trình duyệt và luôn **Đăng xuất**. Tài khoản lưu trực tuyến. Tiến trình khách tách riêng, không tự nhập vào tài khoản. Khi chuyển máy hãy đăng nhập lại. Tải lại trang để lấy thay đổi vừa thực hiện từ máy khác.
 
 ## Lộ trình
 
@@ -65,4 +74,10 @@ Chạy npm run build rồi npm run preview để kiểm tra. Bản trực tuyế
 
 Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị trí và một số cấu trúc AST, không kiểm chứng mọi cách giải hay chống gian lận. Chưa có kéo thả, dự đoán riêng hoặc trình tạo bài.
 
-Một hồ sơ trên mỗi trình duyệt và origin. Xóa dữ liệu trang sẽ mất tiến trình. Góc giáo viên mô phỏng gán bài cho hồ sơ hiện tại và xuất CSV, chưa có đồng bộ nhiều học sinh, xếp hạng hoặc phân tích lỗi lớp. Không nhập dữ liệu riêng tư. Worker không được truyền hồ sơ và không truy cập trực tiếp DOM hoặc LocalStorage. Đây không phải môi trường cách ly tuyệt đối cho mã độc. Dùng origin riêng không chứa cookie đăng nhập hoặc dữ liệu nhạy cảm. Chưa giới hạn cứng bộ nhớ.
+## Cấu hình máy chủ cho bản sao dự án
+
+- Tạo Supabase mới, chạy school.sql và quota.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
+- Supabase Auth quản lý mật khẩu. Trình duyệt dùng sessionStorage cho phiên đăng nhập. Định danh đăng nhập nội bộ sử dụng miền .invalid. Tạo tối đa 240 lượt đăng ký mỗi giờ trên toàn dự án. Không dùng lại mật khẩu từ dịch vụ khác.
+- Bảng trong schema cq bật RLS và không cho trình duyệt truy cập trực tiếp. Hàm public.codequest dùng auth.uid() để xác định người gọi, phân quyền theo sở hữu và thành viên. Tài khoản giáo viên chỉ quản lý lớp của họ. Chưa có cơ chế xác minh giáo viên, lọc mật khẩu bị rò rỉ hoặc giới hạn tài nguyên theo từng trường.
+- node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.
+- Không nhập dữ liệu riêng tư vào bài tập. Worker không được truyền hồ sơ. Chưa có giới hạn cứng bộ nhớ hoặc môi trường cách ly tuyệt đối cho mã Python độc hại.

@@ -1,0 +1,69 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const url = process.env.GAME_URL || 'http://localhost:4173'
+const id = 'cqui_' + crypto.randomUUID().slice(0, 8)
+const pass = crypto.randomUUID()
+console.log('Test records:', id)
+const b = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
+const click = (page, t) => page.getByRole('button', { name: t, exact: true }).first().click()
+const input = (page, k, v) => page.locator('[name="' + k + '"]').fill(v)
+let page
+async function account(i, create = true) {
+  const p = (page = await b.newPage({ viewport: { width: i ? 390 : 1280, height: 900 } }))
+  p.setDefaultTimeout(20000)
+  p.on('pageerror', console.error)
+  p.on('response', (r) => {
+    if (r.status() >= 400) console.log(r.status(), r.url().split('?')[0])
+  })
+  await p.goto(url, { waitUntil: 'networkidle' })
+  await click(p, 'Đăng nhập / Đăng ký')
+  if (create) {
+    await click(p, 'Chưa có tài khoản? Đăng ký')
+    await input(p, 'nickname', i ? 'Cá nhỏ' : 'Thầy thử')
+    await p.locator('[name=role]').selectOption(i ? 'student' : 'teacher')
+    await input(p, 'repeat', pass)
+  }
+  await input(p, 'username', id + i)
+  await input(p, 'password', pass)
+  await click(p, create ? 'Đăng ký' : 'Đăng nhập')
+  await p.getByText('Đăng xuất').waitFor()
+  await click(p, 'Lớp học')
+  return p
+}
+try {
+  const t = await account(0)
+  await input(t, 'title', 'Lớp 8A')
+  await click(t, 'Tạo lớp')
+  const code = await t.locator('.school strong').innerText()
+  await t.locator('[name=level]').selectOption('10')
+  await input(t, 'note', 'Bài kiểm tra')
+  await click(t, 'Giao bài')
+  await t.getByText('Bài kiểm tra').waitFor()
+  const s = await account(1)
+  await input(s, 'code', code)
+  await click(s, 'Tham gia lớp')
+  await s.getByText('Bài kiểm tra').waitFor()
+  assert.equal(await s.evaluate(() => document.documentElement.scrollWidth), 390)
+  await click(s, 'Làm bài')
+  await s.locator('.cm-content').click()
+  await s.keyboard.press('Control+a')
+  await s.keyboard.insertText('print(15+7)')
+  await click(s, 'Nộp bài')
+  await click(s, 'Về lớp học')
+  await s.locator('.assignment').getByText('★★★').waitFor()
+  await click(s, 'Đăng xuất')
+  await s.getByText('Đăng nhập / Đăng ký').waitFor()
+  const another = await account(1, false)
+  await another.locator('.assignment').getByText('★★★').waitFor()
+  page = t
+  await click(t, 'Làm mới')
+  await t.locator('summary').click()
+  await t.getByText(/11. Nạp pin · ★★★/).waitFor()
+  await t.getByText('Xuất CSV điểm sao').waitFor()
+  console.log('PASS school UI, assignment, mobile, online sync, logout, second login, teacher report')
+} catch (e) {
+  console.log((await page.locator('body').innerText()).slice(-800))
+  throw e
+} finally {
+  await b.close()
+}

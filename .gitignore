@@ -3,3 +3,8 @@ dist/
 public/py/
 *.jpg
 *.zip
+
+.env
+.env.*
+!.env.example
+.supabase/

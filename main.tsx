@@ -1,3 +1,4 @@
+import { Account, School, loadPlayer, logout, rpc } from './School'
 import React, { useState, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -42,6 +43,47 @@ function sound(f: number) {
   } catch {}
 }
 function App() {
+  const [online, connect] = useState(false),
+    [loading, wait] = useState(true),
+    [message, warn] = useState('')
+  const [pending, busy] = useState(false)
+  const retry = React.useRef<null | (() => void)>(null)
+  const [assignment, assigned] = useState(false)
+  function ready(player: any) {
+    if (player) {
+      set({ ...player, sound: sessionStorage.cqSound !== 'off' })
+      connect(true)
+      open(0)
+    }
+    wait(false)
+  }
+  function resume() {
+    warn('')
+    wait(true)
+    loadPlayer()
+      .then(ready)
+      .catch(() => {
+        wait(false)
+        warn('Không tải được hồ sơ trực tuyến.')
+        retry.current = resume
+      })
+  }
+  React.useEffect(resume, [])
+  async function sync(op: string, args: any) {
+    busy(true)
+    warn('')
+    try {
+      const current = await rpc(op, args)
+      if (!current) throw Error('Hãy đăng nhập lại.')
+      set((prev: any) => ({ ...current, sound: prev.sound }))
+      retry.current = null
+    } catch (e: any) {
+      retry.current = () => sync(op, args)
+      warn(e.message)
+    } finally {
+      busy(false)
+    }
+  }
   const [p, set] = useState(
     () =>
       JSON.parse(localStorage.quest || 'null') || {
@@ -57,6 +99,13 @@ function App() {
       },
   )
   function save(change: any) {
+    if (online) {
+      if (change.sound !== undefined) {
+        sessionStorage.cqSound = change.sound ? 'on' : 'off'
+        set({ ...p, sound: change.sound })
+      } else void sync('profile', change)
+      return
+    }
     const a = { ...p, ...change }
     localStorage.quest = JSON.stringify(a)
     set(a)
@@ -64,7 +113,8 @@ function App() {
   const [page, go] = useState(0),
     [zone, select] = useState(-1),
     [id, level] = useState(-1)
-  const count = p.stars.length,
+  const count = p.stars.filter(Boolean).length,
+    frontier = online ? (p.stars.indexOf(0) === -1 ? lessons.length : p.stars.indexOf(0)) : count,
     xp = count * 50,
     stars = p.stars.reduce((a: number, b: number) => a + b, 0)
   function open(i: number) {
@@ -72,30 +122,39 @@ function App() {
     go(i)
     window.scrollTo(0, 0)
   }
-  function play(i: number) {
+  function play(i: number, fromClass = false) {
+    assigned(fromClass)
     level(i)
     open(i < 0 ? 2 : 6)
   }
-  const day = (n: number) => new Date(Date.now() - 86400000 * n).toLocaleDateString('sv-SE')
+  const day = (n: number) =>
+    new Date(Date.now() - 86400000 * n).toLocaleDateString(
+      'sv-SE',
+      online ? { timeZone: 'Asia/Ho_Chi_Minh' } : undefined,
+    )
   let streak = 0
   while (p.days.includes(day(streak))) streak++
   function finish(i: number, n: number) {
-    const s = [...p.stars]
-    s[i] = Math.max(n, s[i] || 0)
-    save({
-      stars: s,
-      gold: p.gold + (i === count ? 10 : 0) + (!streak ? 5 : 0),
-      days: [...new Set([...p.days, day(0)])],
-    })
+    if (online) {
+      void sync('win', { level: i, stars: n })
+    } else {
+      const s = [...p.stars]
+      s[i] = Math.max(n, s[i] || 0)
+      save({
+        stars: s,
+        gold: p.gold + (i === count ? 10 : 0) + (!streak ? 5 : 0),
+        days: [...new Set([...p.days, day(0)])],
+      })
+    }
     if (p.sound) [523, 659, 784].forEach((f, i) => setTimeout(() => sound(f), 150 * i))
   }
-  const first = Math.min(worlds.length - 3, Math.floor(count / 5))
+  const first = Math.min(worlds.length - 3, Math.floor(frontier / 5))
   const cards = (
     <div className="cards">
       {worlds.map((w, i) => {
         if (!page && (i < first || i >= first + 3)) return null
-        const locked = i * 5 > count,
-          done = Math.max(0, Math.min(5, count - 5 * i))
+        const locked = i * 5 > frontier,
+          done = p.stars.slice(i * 5, i * 5 + 5).filter(Boolean).length
         return (
           <button
             key={w}
@@ -184,6 +243,51 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        <div className="userbar">
+          {online ? (
+            <>
+              <button onClick={() => open(4)}>
+                {p.name} · {p.teacher ? 'Giáo viên' : 'Học sinh'}
+              </button>
+              <button className="active" onClick={() => open(5)}>
+                <GraduationCap />
+                Lớp học
+              </button>
+              <button onClick={logout}>Đăng xuất</button>
+            </>
+          ) : (
+            <>
+              <small>Chơi khách · Lưu trên máy</small>
+              <button className="active" onClick={() => open(7)}>
+                Đăng nhập / Đăng ký
+              </button>
+            </>
+          )}
+        </div>
+        {page === 7 && !online && <Account ready={ready} />}
+        {(pending || loading || message) && (
+          <div className="veil sync">
+            <article role="status">
+              {pending ? (
+                'Đang lưu trực tuyến…'
+              ) : loading ? (
+                'Đang tải hồ sơ…'
+              ) : (
+                <>
+                  <p>{message} Dữ liệu chưa được xác nhận.</p>
+                  <button onClick={() => retry.current?.()}>Thử lại</button>{' '}
+                  <button
+                    onClick={() => {
+                      if (confirm('Bỏ thay đổi chưa lưu và đăng xuất?')) void logout()
+                    }}
+                  >
+                    Đăng xuất
+                  </button>
+                </>
+              )}
+            </article>
+          </div>
+        )}
         {page === 0 && (
           <>
             <div className="hero">
@@ -194,7 +298,7 @@ function App() {
                 CODE <em>QUEST</em>
               </h1>
               <p>Viết từng dòng code – Chinh phục cả thế giới!</p>
-              <button className="gold big" onClick={() => play(Math.min(lessons.length - 1, count))}>
+              <button className="gold big" onClick={() => play(Math.min(lessons.length - 1, frontier))}>
                 <Play fill="currentColor" />
                 {count === lessons.length ? 'Chơi lại Boss' : count ? 'Tiếp tục chơi' : 'Bắt đầu chơi'}
                 <ArrowRight />
@@ -228,10 +332,10 @@ function App() {
               {lessons.map(
                 ([name], i) =>
                   Math.floor(i / 5) === zone && (
-                    <button key={i} className="mission" disabled={i > count} onClick={() => play(i)}>
+                    <button key={i} className="mission" disabled={i > frontier} onClick={() => play(i)}>
                       {i % 5 === 4 ? '👾 BOSS' : (i % 5) + 1} · {name}
                       <span className="ml-auto text-yellow-300">{'★'.repeat(p.stars[i] || 0)}</span>
-                      {i > count ? <LockKeyhole /> : <ChevronRight />}
+                      {i > frontier ? <LockKeyhole /> : <ChevronRight />}
                     </button>
                   ),
               )}
@@ -244,7 +348,8 @@ function App() {
               id={id}
               color={colors[p.skin]}
               finish={finish}
-              next={() => (id === lessons.length - 1 ? open(1) : play(id + 1))}
+              assignment={assignment}
+              next={() => (assignment ? open(5) : id === lessons.length - 1 ? open(1) : play(id + 1))}
             />
           </Suspense>
         )}
@@ -325,77 +430,23 @@ function App() {
                   'Cứu thế giới',
                 ].map((a, i) => (
                   <p key={i}>
-                    {count >= [1, 5, 15, 30, 45, 50][i] ? '🏅' : '🔒'} {a} · {[1, 5, 15, 30, 45, 50][i]}{' '}
-                    màn
+                    {frontier >= [1, 5, 15, 30, 45, 50][i] ? '🏅' : '🔒'} {a} ·{' '}
+                    {[1, 5, 15, 30, 45, 50][i]} màn
                   </p>
                 ))}
               </article>
             </div>
           </>
         )}
-        {page === 5 && (
-          <>
-            <h2>Lớp học cục bộ</h2>
-            <p>
-              Mô phỏng trên trình duyệt này. Chỉ hồ sơ hiện tại được cập nhật tự động khi thêm vào lớp.
-            </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                save({
-                  classes: [...p.classes, { name: new FormData(e.currentTarget).get('name'), task: 0 }],
-                })
-                e.currentTarget.reset()
-              }}
-            >
-              <input name="name" placeholder="Tên lớp" required />
-              <button>Tạo lớp</button>
-            </form>
-            {p.classes.map((c: any, i: number) => {
-              const update = (v: any) =>
-                save({ classes: p.classes.map((a: any, j: number) => (j === i ? { ...a, ...v } : a)) })
-              return (
-                <article className="my-4" key={i}>
-                  <h3>{c.name}</h3>Giao bài{' '}
-                  <select value={c.task} onChange={(e) => update({ task: +e.target.value })}>
-                    {lessons.map(([a], j) => (
-                      <option key={j} value={j}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
-                  {!c.join ? (
-                    <button onClick={() => update({ join: true })}>Thêm {p.name}</button>
-                  ) : (
-                    <>
-                      <p>
-                        {p.name} · {Math.round((count / lessons.length) * 100)}% ·{' '}
-                        {count > c.task ? 'Đã xong' : 'Chưa xong'}
-                      </p>
-                      <a
-                        download="ketqua.csv"
-                        href={
-                          'data:text/csv;charset=utf-8,' +
-                          encodeURIComponent(
-                            '\ufeffTên,Màn,XP,Sao\n"\'' +
-                              p.name.replaceAll('"', '""') +
-                              '",' +
-                              [count, xp, stars].join(','),
-                          )
-                        }
-                      >
-                        Xuất CSV
-                      </a>
-                    </>
-                  )}
-                </article>
-              )
-            })}
-          </>
-        )}
+        {page === 5 &&
+          (online ? (
+            <School teacher={p.teacher} play={(i) => play(i, true)} />
+          ) : (
+            <Account ready={ready} />
+          ))}
         <footer>
           <button onClick={() => open(5)}>
-            <GraduationCap /> Góc giáo viên
+            <GraduationCap /> Lớp học
           </button>
           <span>
             {xp} XP · {stars} ★

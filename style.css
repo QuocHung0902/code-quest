@@ -535,3 +535,78 @@ select {
 .game pre {
   margin-block: 8px;
 }
+.userbar,
+.assignment,
+.inlineform {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.userbar {
+  justify-content: flex-end;
+  margin: -12px 0 16px;
+  font-size: 13px;
+}
+.userbar button {
+  padding: 7px 12px;
+}
+.school {
+  max-width: 1000px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.account {
+  max-width: 490px;
+}
+.school label {
+  display: block;
+  margin-top: 14px;
+}
+.school input,
+.school select {
+  border: 1px solid #364975;
+  margin: 6px 0;
+  width: 100%;
+  white-space: normal;
+}
+.school .inlineform :is(input, select) {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.school .row {
+  flex-wrap: wrap;
+}
+.school [role='alert'] {
+  color: #ffae90;
+}
+.assignment,
+.school details {
+  border-top: 1px solid #384670;
+  padding: 16px 0;
+  justify-content: space-between;
+}
+.school summary {
+  cursor: pointer;
+  color: #83eaff;
+}
+.sync {
+  z-index: 30;
+}
+@media (max-width: 650px) {
+  .userbar {
+    font-size: 11px;
+    margin: 0 0 12px;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .userbar button {
+    padding: 7px;
+  }
+  .school article {
+    padding: 14px;
+  }
+  .school .row {
+    margin-top: 6px;
+  }
+}

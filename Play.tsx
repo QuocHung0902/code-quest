@@ -90,7 +90,7 @@ function Board({ path, goal, boss, color }: any) {
   }, [path, color])
   return <canvas width="500" height="395" ref={ref} />
 }
-export default function Game({ id, finish, next, color }: any) {
+export default function Game({ id, finish, next, color, assignment }: any) {
   const tests = fixtures[id - 15] ?? []
   const free = id === -1,
     boss = !free && id % 5 === 4
@@ -297,7 +297,7 @@ export default function Game({ id, finish, next, color }: any) {
         <div className="veil">
           <article className="text-center">
             <Trophy className="mx-auto text-yellow-300" />
-            {id === lessons.length - 1 && <div className="scene trophy" />}
+            {!assignment && id === lessons.length - 1 && <div className="scene trophy" />}
             <h2>
               {id === lessons.length - 1
                 ? 'Đã đánh bại Bug Virus!'
@@ -317,7 +317,7 @@ export default function Game({ id, finish, next, color }: any) {
               Chơi lại
             </button>{' '}
             <button className="gold" onClick={next}>
-              {id === lessons.length - 1 ? 'Bản đồ' : 'Màn tiếp theo'}
+              {assignment ? 'Về lớp học' : id === lessons.length - 1 ? 'Bản đồ' : 'Màn tiếp theo'}
             </button>
           </article>
         </div>
