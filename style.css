@@ -610,3 +610,68 @@ select {
     margin-top: 6px;
   }
 }
+.school textarea {
+  display: block;
+  width: 100%;
+  background: #08132e;
+  border: 1px solid #374c79;
+  color: #d2efff;
+  padding: 12px;
+  resize: vertical;
+  border-radius: 10px;
+  margin: 6px 0 15px;
+}
+.school label {
+  color: #bfcede;
+  font-size: 14px;
+}
+.composer,
+.grading {
+  padding: 16px;
+  background: #091733;
+  border: 1px solid #2b416d;
+  border-radius: 14px;
+  margin: 14px 0;
+}
+.composer label:first-child {
+  margin-top: 0;
+}
+.composer button,
+.review button {
+  margin: 10px 0;
+}
+.review pre {
+  max-height: 440px;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+}
+.homework {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.school .assignment > div {
+  max-width: 100%;
+}
+.school .assignment {
+  gap: 14px;
+}
+.school .assignment .inlineform {
+  margin-top: 4px;
+}
+.school summary {
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .homework {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .school fieldset {
+    min-width: 0;
+  }
+  .composer,
+  .grading {
+    padding: 10px;
+  }
+}

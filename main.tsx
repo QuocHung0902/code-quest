@@ -48,7 +48,7 @@ function App() {
     [message, warn] = useState('')
   const [pending, busy] = useState(false)
   const retry = React.useRef<null | (() => void)>(null)
-  const [assignment, assigned] = useState(false)
+  const [assignment, assigned] = useState<string | null>(null)
   function ready(player: any) {
     if (player) {
       set({ ...player, sound: sessionStorage.cqSound !== 'off' })
@@ -122,7 +122,7 @@ function App() {
     go(i)
     window.scrollTo(0, 0)
   }
-  function play(i: number, fromClass = false) {
+  function play(i: number, fromClass: string | null = null) {
     assigned(fromClass)
     level(i)
     open(i < 0 ? 2 : 6)
@@ -134,9 +134,9 @@ function App() {
     )
   let streak = 0
   while (p.days.includes(day(streak))) streak++
-  function finish(i: number, n: number) {
+  function finish(i: number, n: number, source: string) {
     if (online) {
-      void sync('win', { level: i, stars: n })
+      void sync('win', { level: i, stars: n, ...(assignment ? { task: assignment, source } : {}) })
     } else {
       const s = [...p.stars]
       s[i] = Math.max(n, s[i] || 0)
@@ -275,6 +275,16 @@ function App() {
               ) : (
                 <>
                   <p>{message} Dữ liệu chưa được xác nhận.</p>
+                  {online && assignment && (
+                    <button
+                      onClick={() => {
+                        warn('')
+                        open(5)
+                      }}
+                    >
+                      Về lớp học
+                    </button>
+                  )}
                   <button onClick={() => retry.current?.()}>Thử lại</button>{' '}
                   <button
                     onClick={() => {
@@ -440,7 +450,7 @@ function App() {
         )}
         {page === 5 &&
           (online ? (
-            <School teacher={p.teacher} play={(i) => play(i, true)} />
+            <School teacher={p.teacher} play={(t) => play(t.level!, t.id)} />
           ) : (
             <Account ready={ready} />
           ))}

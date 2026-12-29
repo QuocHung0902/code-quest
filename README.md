@@ -9,11 +9,12 @@ Trò chơi học Python bằng tiếng Việt, gồm **10 vùng, 50 màn, 10 Bos
 ## Dùng trong lớp
 
 1. Chọn **Đăng nhập / Đăng ký** rồi **Chưa có tài khoản? Đăng ký**. Dùng biệt danh, tên đăng nhập 4–24 ký tự gồm chữ không dấu, số hoặc gạch dưới và mật khẩu riêng ít nhất 10 ký tự. Vai trò tự chọn một lần, không xác minh tư cách giáo viên. Không thu email cá nhân và chưa có phục hồi mật khẩu qua email.
-2. Giáo viên vào **Lớp học** → **Tạo lớp**, gửi riêng mã 12 ký tự cho học sinh. Chọn một trong 50 màn, nhập lời nhắn nếu cần và bấm **Giao bài**. Có thể đổi tên lớp, đổi mã mời, thu hồi bài hoặc xóa học sinh. Đổi mã không xóa thành viên hiện tại.
-3. Học sinh chọn **Lớp học** → nhập mã → **Tham gia lớp** → **Làm bài**. Chỉ tham gia lớp của giáo viên đã biết. Khi vào lớp, học sinh chia sẻ biệt danh, mã định danh, số màn đã hoàn thành và kết quả bài được giao với chủ lớp. Học sinh không thấy điểm của nhau.
-4. Nhấn **Nộp bài** và đợi lưu xong. Một lần nộp đúng được tính cho mọi lớp đang giao cùng màn. Bài được giao có thể làm trước lộ trình nhưng không tự mở các màn ở giữa. Màn đã qua trước ngày giao cần nộp lại. Điểm cao nhất và thời gian nộp đúng gần nhất được lưu, không lưu mã nguồn. Rời lớp hoặc bị xóa khỏi lớp sẽ xóa kết quả lớp đó nhưng giữ tiến trình cá nhân. Thu hồi bài xóa kết quả của bài trong lớp.
-5. Giáo viên bấm **Làm mới** và chọn từng học sinh để xem kết quả. CSV ghi số sao, số 0 nghĩa là chưa hoàn thành. Kết quả chấm phía trình duyệt dùng cho luyện tập, không dùng làm bằng chứng thi cử.
-6. Trên máy dùng chung, không lưu mật khẩu vào trình duyệt và luôn **Đăng xuất**. Tài khoản lưu trực tuyến. Tiến trình khách tách riêng, không tự nhập vào tài khoản. Khi chuyển máy hãy đăng nhập lại. Tải lại trang để lấy thay đổi vừa thực hiện từ máy khác.
+2. Giáo viên vào **Lớp học → Tạo lớp**, gửi riêng mã 12 ký tự. Có thể đổi mã mời, đổi tên hoặc xóa học sinh khỏi lớp. Chỉ dùng mã từ giáo viên đã biết.
+3. Chọn một màn hoặc **Tự tạo bài Python**. Nhập tên, đề bài, mã khởi đầu tùy chọn và hạn nộp theo giờ Việt Nam. Bỏ trống để không giới hạn. Sau khi giao, thay đổi hoặc xóa hạn rồi bấm **Cập nhật hạn**. Máy chủ quyết định thời điểm đóng bài.
+4. Học sinh vào **Lớp học**, tham gia bằng mã, chọn **Làm bài**, bấm **Chạy** để thử rồi **Nộp bài**. Với bài tự tạo, nhập từng giá trị input() trên một dòng. Chỉ gửi mã, không gửi đầu vào thử. Giáo viên chấm thủ công, kể cả bài chưa chạy đúng. Màn có sẵn vẫn cần vượt kiểm tra tự động để nộp. Chơi trên bản đồ chỉ cập nhật thành tích cá nhân. Vào đúng bài trong lớp để gửi mã cho giáo viên.
+5. Bài nộp mới thay bản trước nếu còn hạn và chưa chấm. Điểm sao của màn lấy mức cao nhất, mã và thời gian lấy lần nộp cuối. Giáo viên chọn **Làm mới → Bảng xếp hạng → Học sinh → Xem mã và chấm**. Nhập 0–10 điểm, tối đa hai chữ số thập phân, kèm nhận xét rồi lưu. Có thể sửa điểm. Mã được hiển thị dạng văn bản, không tự chạy. Học sinh bấm **Làm mới** để xem nhận xét và điểm của mình.
+6. Chỉ giáo viên của lớp thấy bảng xếp hạng. Xếp theo tổng điểm đã chấm, bằng điểm cùng hạng, chưa được chấm bài nào thì chưa xếp hạng. CSV gồm sao, điểm từng bài và tổng. Điểm lớp độc lập với XP và sao. Thu hồi bài xóa kết quả bài trong lớp. Rời lớp hoặc xóa thành viên xóa bài nộp của thành viên đó trong lớp, giữ tiến trình cá nhân.
+7. Trên máy dùng chung, không lưu mật khẩu vào trình duyệt và luôn **Đăng xuất**. Tài khoản lưu trực tuyến. Tiến trình khách tách riêng, không tự nhập vào tài khoản. Khi chuyển máy hãy đăng nhập lại. Tải lại trang để lấy thay đổi vừa thực hiện từ máy khác.
 
 ## Lộ trình
 
@@ -72,11 +73,11 @@ Chạy npm run build rồi npm run preview để kiểm tra. Bản trực tuyế
 
 ## Phạm vi
 
-Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị trí và một số cấu trúc AST, không kiểm chứng mọi cách giải hay chống gian lận. Chưa có kéo thả, dự đoán riêng hoặc trình tạo bài.
+Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị trí và một số cấu trúc AST, không kiểm chứng mọi cách giải hay chống gian lận. Chưa có kéo thả, dự đoán riêng hoặc chấm tự động bài tự tạo.
 
 ## Cấu hình máy chủ cho bản sao dự án
 
-- Tạo Supabase mới, chạy school.sql và quota.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
+- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
 - Supabase Auth quản lý mật khẩu. Trình duyệt dùng sessionStorage cho phiên đăng nhập. Định danh đăng nhập nội bộ sử dụng miền .invalid. Tạo tối đa 240 lượt đăng ký mỗi giờ trên toàn dự án. Không dùng lại mật khẩu từ dịch vụ khác.
 - Bảng trong schema cq bật RLS và không cho trình duyệt truy cập trực tiếp. Hàm public.codequest dùng auth.uid() để xác định người gọi, phân quyền theo sở hữu và thành viên. Tài khoản giáo viên chỉ quản lý lớp của họ. Chưa có cơ chế xác minh giáo viên, lọc mật khẩu bị rò rỉ hoặc giới hạn tài nguyên theo từng trường.
 - node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.

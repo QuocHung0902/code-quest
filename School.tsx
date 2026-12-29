@@ -10,6 +10,13 @@ export async function rpc(op: string, args: any = {}) {
   const { data, error } = await db.rpc('codequest', { op, args })
   if (error) {
     const reasons: Record<string, string> = {
+      expired: 'Đã hết hạn nộp bài.',
+      graded: 'Bài đã được chấm. Không thể nộp lại.',
+      changed: 'Bài nộp đã thay đổi. Mở lại mã nguồn mới trước khi chấm.',
+      past: 'Hạn nộp phải ở tương lai.',
+      bad_code: 'Nhập 1 đến 20.000 ký tự mã nguồn.',
+      bad_mark: 'Nhập điểm từ 0 đến 10, tối đa hai chữ số thập phân.',
+      missing_task: 'Bài đã được thu hồi.',
       denied: 'Bạn không có quyền thực hiện thao tác này.',
       bad_invite: 'Mã lớp không đúng hoặc đã đổi.',
       gold: 'Không đủ vàng.',
@@ -173,20 +180,148 @@ export function Account({ ready }: any) {
     </div>
   )
 }
-type Result = { stars: number; submitted: string }
+const Homework = React.lazy(() => import('./Homework'))
+type Result = { stars: number | null; submitted: string; grade: number | null; feedback: string }
 type Member = { id: string; name: string; count: number; results: Record<string, Result> }
-type Task = { id: string; level: number; note: string; created: string }
+export type Task = {
+  id: string
+  level: number | null
+  note: string
+  created: string
+  due: string | null
+  caption: string
+  instructions: string
+  starter: string
+}
 type Room = { id: string; title: string; code: string | null; tasks: Task[]; members: Member[] }
-const date = (s: string) => new Date(s).toLocaleString('vi-VN')
-const title = (t: Task) => t.level + 1 + '. ' + lessons[t.level][0]
+export const date = (s: string) =>
+  new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) + ' (GMT+7)'
+const localDue = (t: string | null) =>
+  t ? new Date(Date.parse(t) + 7 * 3600000).toISOString().slice(0, 16) : ''
+const iso = (v: string) => (v ? new Date(v + ':00+07:00').toISOString() : null)
+const title = (t: Task) => (t.level === null ? t.caption : t.level + 1 + '. ' + lessons[t.level][0])
+function standings(r: Room) {
+  const rows = r.members
+    .map((m) => {
+      const graded = Object.values(m.results).filter((a) => a.grade !== null)
+      return {
+        m,
+        total: Math.round(graded.reduce((sum, a) => sum + Number(a.grade), 0) * 100) / 100,
+        n: graded.length,
+      }
+    })
+    .sort((a, b) => b.total - a.total || b.n - a.n || a.m.name.localeCompare(b.m.name, 'vi'))
+  return rows.map((row) => ({
+    ...row,
+    rank: row.n ? 1 + rows.filter((other) => other.total > row.total).length : null,
+  }))
+}
+function Review({
+  task,
+  student,
+  teacher,
+  refresh,
+}: {
+  task: Task
+  student: string
+  teacher: boolean
+  refresh: () => void
+}) {
+  const [data, load] = useState<(Result & { source: string }) | null>(null),
+    [error, warn] = useState(''),
+    [busy, wait] = useState(false)
+  async function toggle() {
+    warn('')
+    if (data) {
+      load(null)
+      return
+    }
+    wait(true)
+    try {
+      const x = await rpc('read_code', { task: task.id, student })
+      if (!x) throw Error('Không còn bài nộp.')
+      load(x)
+    } catch (e: any) {
+      warn(e.message)
+    } finally {
+      wait(false)
+    }
+  }
+  async function grade(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    wait(true)
+    warn('')
+    const f = new FormData(e.currentTarget)
+    try {
+      await rpc('grade', {
+        student,
+        task: task.id,
+        grade: Number(f.get('grade')),
+        feedback: f.get('feedback'),
+        submitted: data?.submitted,
+      })
+      load(null)
+      refresh()
+    } catch (e: any) {
+      warn(e.message)
+    } finally {
+      wait(false)
+    }
+  }
+  return (
+    <div className="review">
+      <button disabled={busy} onClick={toggle}>
+        {data ? 'Đóng mã' : teacher ? 'Xem mã và chấm' : 'Xem bài đã nộp'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {data && (
+        <>
+          <pre>{data.source ?? 'Bài nộp cũ chưa lưu mã nguồn.'}</pre>
+          {teacher && (
+            <form onSubmit={grade}>
+              <label>
+                Điểm / 10
+                <input
+                  type="number"
+                  name="grade"
+                  min="0"
+                  max="10"
+                  step="0.01"
+                  required
+                  defaultValue={data.grade ?? ''}
+                />
+              </label>
+              <label>
+                Nhận xét
+                <textarea name="feedback" rows={3} maxLength={1000} defaultValue={data.feedback} />
+              </label>
+              <button className="gold" disabled={busy}>
+                Lưu điểm
+              </button>
+            </form>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
 function csv(r: Room) {
   const lines = [
-    ['Học sinh', 'Mã', 'Số màn', ...r.tasks.map(title)],
-    ...r.members.map((m) => [
+    [
+      'Học sinh',
+      'Mã',
+      'Số màn',
+      'Hạng',
+      'Tổng điểm',
+      ...r.tasks.flatMap((t) => ['Sao · ' + title(t), 'Điểm · ' + title(t)]),
+    ],
+    ...standings(r).map(({ m, rank, total }) => [
       "'" + m.name,
       m.id.slice(0, 8),
       m.count,
-      ...r.tasks.map((t) => m.results[t.id]?.stars || 0),
+      rank ?? '',
+      total,
+      ...r.tasks.flatMap((t) => [m.results[t.id]?.stars ?? '', m.results[t.id]?.grade ?? '']),
     ]),
   ]
   return (
@@ -199,11 +334,30 @@ function csv(r: Room) {
     )
   )
 }
-export function School({ teacher, play }: { teacher: boolean; play: (i: number) => void }) {
+export function School({ teacher, play }: { teacher: boolean; play: (t: Task) => void }) {
   const [rooms, set] = useState<Room[]>([]),
     [busy, wait] = useState(true),
     [error, warn] = useState(''),
     [selected, select] = useState('')
+  const [custom, choose] = useState(false),
+    [work, edit] = useState<{ task: Task; initial: string } | null>(null)
+  async function start(t: Task, m: Member) {
+    if (t.level !== null) {
+      play(t)
+      return
+    }
+    wait(true)
+    warn('')
+    try {
+      const last = m.results[t.id] ? await rpc('read_code', { student: m.id, task: t.id }) : null
+      edit({ task: t, initial: last?.source ?? t.starter })
+      window.scrollTo(0, 0)
+    } catch (e: any) {
+      warn(e.message)
+    } finally {
+      wait(false)
+    }
+  }
   async function request(op = 'rooms', args: any = {}, form?: HTMLFormElement) {
     wait(true)
     warn('')
@@ -230,8 +384,21 @@ export function School({ teacher, play }: { teacher: boolean; play: (i: number) 
   function form(op: string, e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = e.currentTarget
-    void request(op, { ...Object.fromEntries(new FormData(f)), room: room?.id }, f)
+    const values = Object.fromEntries(new FormData(f))
+    void request(op, { ...values, due: iso(String(values.due || '')), room: room?.id }, f)
   }
+  if (work)
+    return (
+      <React.Suspense fallback="Đang mở Python…">
+        <Homework
+          {...work}
+          back={() => {
+            edit(null)
+            void request()
+          }}
+        />
+      </React.Suspense>
+    )
   return (
     <div className="school">
       <div className="row">
@@ -270,7 +437,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (i: number) 
           <small>
             {teacher
               ? 'Chia sẻ mã riêng với học sinh. Chỉ người tạo lớp được quản lý lớp này.'
-              : 'Khi tham gia, bạn chia sẻ biệt danh, số màn đã qua và kết quả bài được giao với người tạo lớp. Chỉ dùng mã do giáo viên cung cấp.'}
+              : 'Khi tham gia, bạn chia sẻ biệt danh, số màn đã qua và kết quả bài được giao với người tạo lớp. Mã nguồn gửi từ lớp sẽ được giáo viên xem và chấm. Chỉ dùng mã do giáo viên cung cấp.'}
           </small>
         </article>
         {busy && <p role="status">Đang đồng bộ…</p>}
@@ -320,16 +487,51 @@ export function School({ teacher, play }: { teacher: boolean; play: (i: number) 
                     <BookOpen />
                     Giao bài mới
                   </h3>
-                  <form className="inlineform" onSubmit={(e) => form('assign', e)}>
-                    <select name="level" required aria-label="Chọn bài">
-                      {lessons.map(([name], i) => (
-                        <option key={i} value={i} disabled={room.tasks.some((t) => t.level === i)}>
-                          {i + 1}. {name}
-                        </option>
-                      ))}
-                    </select>
-                    <input name="note" maxLength={240} placeholder="Lời nhắn (tùy chọn)" />
-                    <button className="gold" disabled={room.tasks.length === lessons.length}>
+                  <button className="link mb-3" onClick={() => choose(!custom)}>
+                    {custom ? 'Chọn màn có sẵn' : 'Tự tạo bài Python'}
+                  </button>
+                  <form
+                    className="composer"
+                    key={String(custom)}
+                    onSubmit={(e) => form(custom ? 'custom' : 'assign', e)}
+                  >
+                    {custom ? (
+                      <>
+                        <label>
+                          Tên bài
+                          <input name="caption" required maxLength={120} />
+                        </label>
+                        <label>
+                          Đề bài
+                          <textarea rows={5} required name="instructions" maxLength={5000} />
+                        </label>
+                        <label>
+                          Mã khởi đầu (tùy chọn)
+                          <textarea rows={4} className="font-mono" name="starter" maxLength={10000} />
+                        </label>
+                      </>
+                    ) : (
+                      <>
+                        <select key={room.tasks.length} name="level" required aria-label="Chọn bài">
+                          {lessons.map(([name], i) => (
+                            <option key={i} value={i} disabled={room.tasks.some((t) => t.level === i)}>
+                              {i + 1}. {name}
+                            </option>
+                          ))}
+                        </select>
+                        <input name="note" maxLength={240} placeholder="Lời nhắn (tùy chọn)" />
+                      </>
+                    )}
+                    <label>
+                      Hạn nộp theo giờ Việt Nam · bỏ trống nếu không giới hạn
+                      <input type="datetime-local" name="due" />
+                    </label>
+                    <button
+                      className="gold"
+                      disabled={
+                        !custom && room.tasks.filter((t) => t.level !== null).length === lessons.length
+                      }
+                    >
                       Giao bài
                     </button>
                   </form>
@@ -344,26 +546,69 @@ export function School({ teacher, play }: { teacher: boolean; play: (i: number) 
                 </button>
               )}
               <p>
-                {room.tasks.length} bài tập · Chỉ tính lần nộp đúng sau khi giao bài. Điểm sao lấy lần
-                cao nhất.
+                {room.tasks.length} bài tập · Nộp từ lớp để gửi mã cho giáo viên. Bản nộp mới thay bản
+                trước đến khi hết hạn hoặc được chấm.
               </p>
               {room.tasks.map((t) => {
-                const result = room.members[0]?.results[t.id]
+                const result = teacher ? null : room.members[0]?.results[t.id]
+                const closed = t.due && Date.parse(t.due) <= Date.now()
                 return (
                   <section key={t.id} className="assignment">
                     <div>
                       <b>{title(t)}</b>
-                      <small>{date(t.created)}</small>
+                      <small>Ngày giao · {date(t.created)}</small>
+                      <div className={closed ? 'text-orange-300' : 'text-cyan-300'}>
+                        {t.due
+                          ? (closed ? 'Đã hết hạn · ' : 'Hạn nộp · ') + date(t.due)
+                          : 'Không có hạn nộp'}
+                      </div>
+                      {t.instructions && (
+                        <div className="my-2 whitespace-pre-wrap">{t.instructions}</div>
+                      )}
+                      {teacher && (
+                        <form
+                          key={t.due}
+                          className="inlineform"
+                          onSubmit={(e) => {
+                            e.preventDefault()
+                            act('deadline', {
+                              task: t.id,
+                              due: iso(String(new FormData(e.currentTarget).get('newDue') || '')),
+                            })
+                          }}
+                        >
+                          <input
+                            aria-label="Hạn mới theo giờ Việt Nam"
+                            type="datetime-local"
+                            name="newDue"
+                            defaultValue={localDue(t.due)}
+                          />
+                          <button>Cập nhật hạn</button>
+                        </form>
+                      )}
                       {t.note && <div>{t.note}</div>}
                       {teacher ? (
                         <small>
                           {room.members.filter((m) => m.results[t.id]).length}/{room.members.length} đã
                           hoàn thành
                         </small>
+                      ) : result ? (
+                        <>
+                          <div className="text-yellow-300">
+                            <span>{'★'.repeat(result.stars || 0)}</span>{' '}
+                            {result.grade === null ? 'Đã nộp · Chờ chấm' : result.grade + '/10'}
+                          </div>
+                          <small>Nộp lúc {date(result.submitted)}</small>
+                          {result.feedback && <p>Nhận xét · {result.feedback}</p>}
+                          <Review
+                            task={t}
+                            teacher={false}
+                            student={room.members[0].id}
+                            refresh={() => request()}
+                          />
+                        </>
                       ) : (
-                        <span className="text-yellow-300">
-                          {result ? '★'.repeat(result.stars) : 'Chưa hoàn thành'}
-                        </span>
+                        <small>Chưa nộp</small>
                       )}
                     </div>
                     {teacher ? (
@@ -379,8 +624,18 @@ export function School({ teacher, play }: { teacher: boolean; play: (i: number) 
                         Thu hồi
                       </button>
                     ) : (
-                      <button className="gold" onClick={() => play(t.level)}>
-                        {result ? 'Làm lại' : 'Làm bài'}
+                      <button
+                        className="gold"
+                        disabled={!!closed || result?.grade != null}
+                        onClick={() => start(t, room.members[0])}
+                      >
+                        {result?.grade != null
+                          ? 'Đã chấm'
+                          : closed
+                            ? 'Đã đóng'
+                            : result
+                              ? 'Làm lại'
+                              : 'Làm bài'}
                       </button>
                     )}
                   </section>
@@ -389,25 +644,43 @@ export function School({ teacher, play }: { teacher: boolean; play: (i: number) 
             </article>
             {teacher && (
               <article className="mt-4">
-                <h3>Học sinh · {room.members.length}</h3>
+                <h3>🏆 Bảng xếp hạng · {room.members.length} học sinh</h3>
+                <small>
+                  Xếp theo tổng điểm đã chấm. Bằng điểm cùng hạng. Chọn học sinh để xem bài và chấm điểm.
+                </small>
                 {room.members.length > 0 && (
                   <a href={csv(room)} download="codequest.csv">
-                    Xuất CSV điểm sao
+                    Xuất CSV điểm sao và điểm chấm
                   </a>
                 )}
-                {room.members.map((m) => (
+                {standings(room).map(({ m, rank, total, n }) => (
                   <details key={m.id}>
                     <summary>
-                      {m.name} · {m.id.slice(0, 8)} · {m.count}/50 màn · {Object.keys(m.results).length}/
-                      {room.tasks.length} bài
+                      {rank ? '#' + rank : '—'} · {m.name} · {m.id.slice(0, 8)} · {total} điểm · Đã chấm{' '}
+                      {n}/{room.tasks.length}
                     </summary>
+                    <small>
+                      {m.count}/50 màn · Đã nộp {Object.keys(m.results).length}/{room.tasks.length} bài
+                    </small>
                     {room.tasks.map((t) => {
                       const r = m.results[t.id]
                       return (
-                        <p key={t.id}>
-                          {title(t)} ·{' '}
-                          {r ? '★'.repeat(r.stars) + ' · ' + date(r.submitted) : 'Chưa hoàn thành'}
-                        </p>
+                        <section key={t.id} className="grading">
+                          <b>
+                            {title(t)} ·{' '}
+                            {r
+                              ? (r.stars ? '★'.repeat(r.stars) + ' · ' : '') + date(r.submitted)
+                              : 'Chưa nộp'}
+                          </b>
+                          {r && (
+                            <>
+                              <div>
+                                {r.grade === null ? 'Chờ chấm' : r.grade + '/10'} {r.feedback}
+                              </div>
+                              <Review task={t} student={m.id} teacher refresh={() => request()} />
+                            </>
+                          )}
+                        </section>
                       )
                     })}
                     <button
