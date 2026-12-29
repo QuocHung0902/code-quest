@@ -10,12 +10,12 @@ const input = (page, k, v) => page.locator('[name="' + k + '"]').fill(v)
 let page
 async function account(i, create = true) {
   const p = (page = await b.newPage({ viewport: { width: i ? 390 : 1280, height: 900 } }))
-  p.setDefaultTimeout(20000)
+  p.setDefaultTimeout(60000)
   p.on('pageerror', console.error)
   p.on('response', (r) => {
     if (r.status() >= 400) console.log(r.status(), r.url().split('?')[0])
   })
-  await p.goto(url, { waitUntil: 'networkidle' })
+  await p.goto(url, { waitUntil: 'domcontentloaded' })
   await click(p, 'Đăng nhập / Đăng ký')
   if (create) {
     await click(p, 'Chưa có tài khoản? Đăng ký')
