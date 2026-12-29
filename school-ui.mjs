@@ -49,7 +49,7 @@ try {
   await s.keyboard.press('Control+a')
   await s.keyboard.insertText('print(15+7)')
   await click(s, 'Nộp bài')
-  await click(s, 'Về lớp học')
+  await s.getByRole('button', { name: 'Về lớp học', exact: true }).click({timeout: 145000})
   await s.locator('.assignment').getByText('★★★').waitFor()
   await click(s, 'Đăng xuất')
   await s.getByText('Đăng nhập / Đăng ký').waitFor()
