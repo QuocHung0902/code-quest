@@ -112,7 +112,7 @@ function App() {
                 i < 3
                   ? { backgroundPosition: 'center ' + i * 50 + '%' }
                   : {
-                      backgroundImage: 'url(/atlas.png)',
+                      backgroundImage: 'url(./atlas.png)',
                       backgroundSize: '200% 400%',
                       backgroundPosition:
                         ((i - 3) % 2) * 100 + '% ' + (Math.floor((i - 3) / 2) * 100) / 3 + '%',

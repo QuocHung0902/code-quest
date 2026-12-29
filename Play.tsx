@@ -125,7 +125,7 @@ export default function Game({ id, finish, next, color }: any) {
     run(true)
     walk('')
     show('Đang tải Python…')
-    const w = (worker.current = new Worker('/run.js', { type: 'module' }))
+    const w = (worker.current = new Worker('./run.js', { type: 'module' }))
     timer.current = window.setTimeout(() => stop('Tải Python quá lâu. Hãy thử lại.'), 25000)
     w.onerror = () => stop('Không tải được Python. Kiểm tra máy chủ.')
     w.onmessage = ({ data }) => {

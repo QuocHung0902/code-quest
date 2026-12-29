@@ -1,5 +1,7 @@
 # Code Quest – Đấu trường lập trình
 
+**[Chơi trực tuyến trên GitHub Pages](https://quochung0902.github.io/code-quest/)** · Không cần tài khoản. Tiến trình lưu trên trình duyệt của từng máy.
+
 Trò chơi học Python bằng tiếng Việt, gồm **10 vùng, 50 màn, 10 Boss**, tối đa 2.500 XP và 150 sao. Học sinh viết Python thật trong trình duyệt, điều khiển robot và sửa chương trình. Tiến trình 15 màn của phiên bản trước vẫn dùng được khi chạy cùng địa chỉ.
 
 ![Code Quest](public/hero.png)
@@ -57,7 +59,7 @@ Robot bắt đầu ở đỉnh sân hướng xuống phải. move_forward() ti�
 
 ## Triển khai
 
-Chạy npm run build rồi npm run preview để kiểm tra. Đưa toàn bộ nội dung dist lên thư mục gốc của một website tĩnh HTTPS riêng. Với dịch vụ tự build, đặt lệnh npm ci && npm run build và thư mục xuất bản dist. Phục vụ .wasm dưới application/wasm và .mjs dưới text/javascript. Không mở trực tiếp bằng file://.
+Chạy npm run build rồi npm run preview để kiểm tra. Bản trực tuyến dùng thư mục gốc của nhánh gh-pages. Khi phát hành phiên bản mới, cập nhật nhánh gh-pages bằng nội dung dist, bao gồm .nojekyll. Nhánh main lưu mã nguồn và không tự triển khai. Chạy node pages-test.mjs để kiểm thử trang công khai với Chrome. Với dịch vụ tự build, đặt lệnh npm ci && npm run build và thư mục xuất bản dist. Phục vụ .wasm dưới application/wasm và .mjs dưới text/javascript. Không mở trực tiếp bằng file://.
 
 ## Phạm vi
 
