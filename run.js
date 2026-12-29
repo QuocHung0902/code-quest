@@ -7,6 +7,7 @@ const py = await loadPyodide({
 onmessage = ({ data }) => {
   try {
     py.globals.set('source', data.code)
+    py.globals.set('stdin_text', data.stdin || '')
     py.globals.set('fixtures', JSON.stringify(data.tests))
     send(
       JSON.parse(
@@ -22,6 +23,13 @@ def run_case(inputs):
         if len(actions)>=100: raise ValueError("Tối đa 100 hành động")
         actions.append(a)
     env=dict(move_forward=lambda:act("F"),turn_right=lambda:act("R"),turn_left=lambda:act("L"))
+    stream=io.StringIO(stdin_text)
+    def read_input(prompt=""):
+        print(prompt,end="")
+        line=stream.readline()
+        if not line: raise EOFError("Hãy thêm một dòng dữ liệu vào ô đầu vào")
+        return line.rstrip("\\r\\n")
+    env["input"]=read_input
     out=Output()
     error=""
     nodes=[]
