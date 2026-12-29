@@ -12,7 +12,7 @@ onmessage = ({ data }) => {
     send(
       JSON.parse(
         py.runPython(`
-import json, io, contextlib, traceback, ast
+import json, io, contextlib, traceback, ast, sys
 class Output(io.StringIO):
     def write(self,s):
         if self.tell()+len(s)>5000: raise ValueError("Quá nhiều ký tự")
@@ -40,8 +40,13 @@ def run_case(inputs):
             if isinstance(n,ast.If) and n.orelse: nodes.append("Else")
             if isinstance(n,ast.Call): nodes.append(getattr(n.func,"id",getattr(n.func,"attr","")))
         exec(inputs,env)
-        with contextlib.redirect_stdout(out):
-            exec(compile(tree,"main.py","exec"),env)
+        previous=sys.stdin
+        try:
+            sys.stdin=stream
+            with contextlib.redirect_stdout(out):
+                exec(compile(tree,"main.py","exec"),env)
+        finally:
+            sys.stdin=previous
     except BaseException as e:
         line=getattr(e,"lineno",None) or next((f.lineno for f in reversed(traceback.extract_tb(e.__traceback__)) if f.filename=="main.py"),1)
         error=f"Dòng {line} · {type(e).__name__}: {e}"

@@ -9,6 +9,7 @@ create function auth.uid() returns uuid language sql as $$select current_setting
 insert into auth.users values ${people.map((p) => "('" + p + "')").join(',')};`)
 await db.exec(readFileSync('school.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261229134637_classroom_grading.sql', 'utf8'))
+await db.exec(readFileSync('supabase/migrations/20261229135635_python_test_suites.sql', 'utf8'))
 await db.exec('set role anon')
 await assert.rejects(db.query("select public.codequest('load')"), /permission denied/)
 await db.exec('set role authenticated')
@@ -62,6 +63,28 @@ await assert.rejects(
 await rpc(0, 'deadline', { task, due: null })
 await rpc(3, 'submit', { task, source: 'print(0)' })
 await rpc(0, 'unassign', { room, task })
+const tests = ['4', '0', '6'].map((expected) => ({ input: '2', expected }))
+const custom = { room, caption: 'Triple', instructions: 'Example', tests }
+await assert.rejects(rpc(0, 'custom', { ...custom, tests: Array(11).fill(tests[0]) }), /bad_tests/)
+await rpc(0, 'custom', custom)
+const auto = (await rpc(2, 'rooms'))[0].tasks.find((t) => t.caption === 'Triple').id
+const send = { task: auto, source: 'print(4)', grade: 10 }
+await assert.rejects(rpc(2, 'submit', send), /bad_tests/)
+const attempts = ['4\n', '0', '6'].map((output) => ({ output, error: '' }))
+attempts[2].error = 'timeout'
+const result = await rpc(2, 'submit', { ...send, attempts })
+assert.equal(result.auto_score, 6.67)
+assert.deepEqual(
+  result.report.map((t) => t.passed),
+  [true, true, false],
+)
+attempts[2].error = ''
+assert.equal((await rpc(2, 'submit', { ...send, attempts })).auto_score, 10)
+const review = await rpc(0, 'read_code', { task: auto, student })
+assert.equal(review.report[2].passed, true)
+await rpc(0, 'grade', { task: auto, student, submitted: review.submitted, grade: 9 })
+await assert.rejects(rpc(2, 'submit', { ...send, attempts }), /graded/)
+await rpc(0, 'unassign', { room, task: auto })
 await rpc(0, 'rotate', { room })
 await rpc(0, 'remove', { room, student: people[2] })
 assert.deepEqual(await rpc(2, 'rooms'), [])

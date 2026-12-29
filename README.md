@@ -11,10 +11,17 @@ Trò chơi học Python bằng tiếng Việt, gồm **10 vùng, 50 màn, 10 Bos
 1. Chọn **Đăng nhập / Đăng ký** rồi **Chưa có tài khoản? Đăng ký**. Dùng biệt danh, tên đăng nhập 4–24 ký tự gồm chữ không dấu, số hoặc gạch dưới và mật khẩu riêng ít nhất 10 ký tự. Vai trò tự chọn một lần, không xác minh tư cách giáo viên. Không thu email cá nhân và chưa có phục hồi mật khẩu qua email.
 2. Giáo viên vào **Lớp học → Tạo lớp**, gửi riêng mã 12 ký tự. Có thể đổi mã mời, đổi tên hoặc xóa học sinh khỏi lớp. Chỉ dùng mã từ giáo viên đã biết.
 3. Chọn một màn hoặc **Tự tạo bài Python**. Nhập tên, đề bài, mã khởi đầu tùy chọn và hạn nộp theo giờ Việt Nam. Bỏ trống để không giới hạn. Sau khi giao, thay đổi hoặc xóa hạn rồi bấm **Cập nhật hạn**. Máy chủ quyết định thời điểm đóng bài.
-4. Học sinh vào **Lớp học**, tham gia bằng mã, chọn **Làm bài**, bấm **Chạy** để thử rồi **Nộp bài**. Với bài tự tạo, nhập từng giá trị input() trên một dòng. Chỉ gửi mã, không gửi đầu vào thử. Giáo viên chấm thủ công, kể cả bài chưa chạy đúng. Màn có sẵn vẫn cần vượt kiểm tra tự động để nộp. Chơi trên bản đồ chỉ cập nhật thành tích cá nhân. Vào đúng bài trong lớp để gửi mã cho giáo viên.
-5. Bài nộp mới thay bản trước nếu còn hạn và chưa chấm. Điểm sao của màn lấy mức cao nhất, mã và thời gian lấy lần nộp cuối. Giáo viên chọn **Làm mới → Bảng xếp hạng → Học sinh → Xem mã và chấm**. Nhập 0–10 điểm, tối đa hai chữ số thập phân, kèm nhận xét rồi lưu. Có thể sửa điểm. Mã được hiển thị dạng văn bản, không tự chạy. Học sinh bấm **Làm mới** để xem nhận xét và điểm của mình.
+4. Học sinh vào **Lớp học**, tham gia bằng mã, chọn **Làm bài**, bấm **Chạy** để thử rồi **Nộp bài**. Với bài tự tạo, nhập từng giá trị input() trên một dòng. Đầu vào cá nhân dùng khi chạy thử không được lưu. Khi nộp, mã nguồn và kết quả chạy các test do giáo viên tạo được gửi về máy chủ. Bài không có test sẽ chấm tay. Màn có sẵn vẫn cần vượt kiểm tra tự động để nộp. Chơi trên bản đồ chỉ cập nhật thành tích cá nhân. Vào đúng bài trong lớp để gửi mã cho giáo viên.
+5. Bài nộp mới thay bản trước nếu còn hạn và giáo viên chưa lưu điểm thủ công. Điểm sao của màn lấy mức cao nhất, mã và thời gian lấy lần nộp cuối. Giáo viên chọn **Làm mới → Bảng xếp hạng → Học sinh → Xem mã và chấm**. Nhập 0–10 điểm, tối đa hai chữ số thập phân, kèm nhận xét rồi lưu. Có thể sửa điểm. Mã được hiển thị dạng văn bản, không tự chạy. Học sinh bấm **Làm mới** để xem nhận xét và điểm của mình.
 6. Chỉ giáo viên của lớp thấy bảng xếp hạng. Xếp theo tổng điểm đã chấm, bằng điểm cùng hạng, chưa được chấm bài nào thì chưa xếp hạng. CSV gồm sao, điểm từng bài và tổng. Điểm lớp độc lập với XP và sao. Thu hồi bài xóa kết quả bài trong lớp. Rời lớp hoặc xóa thành viên xóa bài nộp của thành viên đó trong lớp, giữ tiến trình cá nhân.
 7. Trên máy dùng chung, không lưu mật khẩu vào trình duyệt và luôn **Đăng xuất**. Tài khoản lưu trực tuyến. Tiến trình khách tách riêng, không tự nhập vào tài khoản. Khi chuyển máy hãy đăng nhập lại. Tải lại trang để lấy thay đổi vừa thực hiện từ máy khác.
+
+## Chấm bằng bộ test
+
+- Trong **Tự tạo bài Python**, nhấn **Thêm test** để nhập từng cặp đầu vào và đầu ra mong đợi (tối đa 10 cặp công khai). Nhập nhiều dòng nếu cần. Để trống khi không có dữ liệu. Ví dụ với bài gấp đôi, nhập 21 và 42 cho test đầu, -3 và -6 cho test thứ hai. Không in lời nhắc nhập liệu nếu đề không yêu cầu.
+- **Chạy** thử dữ liệu cá nhân. **Nộp bài** chạy lần lượt từng test trong một Web Worker mới, giới hạn 3 giây chạy mã mỗi test. Sai kết quả, lỗi Python hoặc quá thời gian đều không được điểm test đó. Thời điểm máy chủ nhận kết quả quyết định hạn nộp.
+- Máy chủ so sánh đầu ra, chuẩn hóa CRLF và bỏ dấu cách, tab, xuống dòng cuối toàn bộ văn bản. Phân biệt chữ hoa và thường. Điểm bằng 10 × số test đạt / số test, làm tròn hai chữ số. Điểm dùng cho xếp hạng là điểm lần nộp mới nhất, hoặc điểm giáo viên đã chỉnh.
+- Học sinh xem kết quả sau khi nộp và trong **Xem bài đã nộp**. Giáo viên chọn **Xem mã và chấm** để xem kết quả và ghi đè điểm. Mã chạy trên trình duyệt, vì vậy không dùng làm hệ thống thi chống gian lận.
 
 ## Lộ trình
 
@@ -73,11 +80,11 @@ Chạy npm run build rồi npm run preview để kiểm tra. Bản trực tuyế
 
 ## Phạm vi
 
-Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị trí và một số cấu trúc AST, không kiểm chứng mọi cách giải hay chống gian lận. Chưa có kéo thả, dự đoán riêng hoặc chấm tự động bài tự tạo.
+Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị trí và một số cấu trúc AST, không kiểm chứng mọi cách giải hay chống gian lận. Chưa có kéo thả hoặc dự đoán riêng.
 
 ## Cấu hình máy chủ cho bản sao dự án
 
-- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
+- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql và supabase/migrations/20261229135635_python_test_suites.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
 - Supabase Auth quản lý mật khẩu. Trình duyệt dùng sessionStorage cho phiên đăng nhập. Định danh đăng nhập nội bộ sử dụng miền .invalid. Tạo tối đa 240 lượt đăng ký mỗi giờ trên toàn dự án. Không dùng lại mật khẩu từ dịch vụ khác.
 - Bảng trong schema cq bật RLS và không cho trình duyệt truy cập trực tiếp. Hàm public.codequest dùng auth.uid() để xác định người gọi, phân quyền theo sở hữu và thành viên. Tài khoản giáo viên chỉ quản lý lớp của họ. Chưa có cơ chế xác minh giáo viên, lọc mật khẩu bị rò rỉ hoặc giới hạn tài nguyên theo từng trường.
 - node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.

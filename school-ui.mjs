@@ -67,32 +67,43 @@ try {
   await input(t, 'caption', 'Gấp đôi')
   await input(t, 'instructions', 'Đọc một số và in gấp đôi.')
   await input(t, 'starter', 'n=int(input())')
+  for (const [i, [a, b]] of [
+    ['21', '42'],
+    ['-3', '-6'],
+    ['0', '0'],
+  ].entries()) {
+    await click(t, 'Thêm test')
+    await t.locator('[name=testIn]').nth(i).fill(a)
+    await t.locator('[name=testOut]').nth(i).fill(b)
+  }
   await input(t, 'due', new Date(Date.now() + 48 * 3600000).toISOString().slice(0, 16))
   await click(t, 'Giao bài')
-  await t.locator('.assignment').getByText('Gấp đôi',{exact:true}).waitFor()
+  await t.locator('.assignment').getByText('Gấp đôi', { exact: true }).waitFor()
   page = another
   await click(another, 'Làm mới')
   await click(another, 'Làm bài')
   await another.locator('.cm-content').click()
   await another.keyboard.press('Control+End')
-  await another.keyboard.insertText('\nprint(2*n)')
+  await another.keyboard.insertText('\nprint(abs(2*n))')
   await another.locator('textarea[placeholder]').fill('21')
   await click(another, 'Chạy')
-  await another.locator('.homework pre').filter({ hasText: '42' }).waitFor({ timeout: 145000 })
-  await click(another, 'Nộp bài')
   await another
-    .locator('.assignment')
-    .filter({ hasText: 'Gấp đôi' })
-    .getByText(/Chờ chấm/)
-    .waitFor()
+    .locator('.homework article:last-child pre')
+    .filter({ hasText: '42' })
+    .waitFor({ timeout: 145000 })
+  await click(another, 'Nộp bài')
+  await another.getByText('Điểm tự động · 6.67/10').waitFor({ timeout: 180000 })
+  assert.equal(await another.locator('.report .pass').count(), 2)
+  assert.equal(await another.locator('.report .fail').count(), 1)
+  assert.equal(await another.evaluate(() => document.documentElement.scrollWidth), 390)
+  await click(another, '← Về lớp học')
+  await another.locator('.assignment').filter({ hasText: 'Gấp đôi' }).getByText('6.67/10').waitFor()
   page = t
   await click(t, 'Làm mới')
   const row = t.locator('.grading').filter({ hasText: 'Gấp đôi' })
   await row.getByRole('button', { name: 'Xem mã và chấm' }).click()
-  await row
-    .locator('pre')
-    .filter({hasText:'print(2*n)'})
-    .waitFor()
+  await row.locator('pre').filter({ hasText: 'print(abs(2*n))' }).waitFor()
+  await row.getByText('Điểm tự động · 6.67/10').waitFor()
   await input(t, 'grade', '9.5')
   await input(t, 'feedback', 'Cách giải tốt')
   await click(t, 'Lưu điểm')

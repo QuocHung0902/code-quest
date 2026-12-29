@@ -1,3 +1,4 @@
+import { Examples, Report, type Attempt, type Evaluation } from './TestCases'
 import React, { useEffect, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { python } from '@codemirror/lang-python'
@@ -13,53 +14,109 @@ export default function Homework({
   initial: string
   back: () => void
 }) {
+  const [result, grade] = useState<Evaluation | null>(null),
+    [progress, status] = useState('')
   const [code, set] = useState(initial),
     [stdin, input] = useState(''),
     [log, show] = useState('Sẵn sàng.'),
     [running, run] = useState(false),
     [sending, send] = useState(false),
     [error, warn] = useState('')
-  const worker = useRef<Worker | null>(null),
-    timer = useRef(0)
-  function clear() {
-    worker.current?.terminate()
-    clearTimeout(timer.current)
+  const cancel = useRef<null | (() => void)>(null)
+  const live = useRef(true)
+  useEffect(() => {
+    live.current = true
+    return () => {
+      live.current = false
+      cancel.current?.()
+    }
+  }, [])
+  function executeOnce(text: string): Promise<Attempt> {
+    return new Promise((resolve, reject) => {
+      const w = new Worker('./run.js', { type: 'module' })
+      let timer = 0
+      function end() {
+        clearTimeout(timer)
+        w.terminate()
+        cancel.current = null
+      }
+      function abort(message: string) {
+        end()
+        reject(new Error(message))
+      }
+      cancel.current = () => abort('Đã dừng. Chưa gửi bài.')
+      w.onerror = () => abort('Không tải được Python. Vui lòng thử lại.')
+      timer = window.setTimeout(() => abort('Tải Python quá lâu. Hãy thử lại.'), 120000)
+      w.onmessage = ({ data }) => {
+        if (data === 'ready') {
+          clearTimeout(timer)
+          w.postMessage({ code, tests: [], stdin: text && !text.endsWith('\n') ? text + '\n' : text })
+          timer = window.setTimeout(() => {
+            end()
+            resolve({ output: '', error: 'Quá thời gian 3 giây.' })
+          }, 3000)
+        } else {
+          end()
+          if (typeof data?.output !== 'string' && typeof data?.error !== 'string')
+            return reject(new Error('Không đọc được kết quả Python.'))
+          resolve({
+            output: (data.output || '').replaceAll('\u0000', '�'),
+            error: (data.error || '').replaceAll('\u0000', '�').slice(0, 600),
+          })
+        }
+      }
+    })
   }
-  useEffect(() => clear, [])
-  function stop(text: string) {
-    clear()
-    run(false)
-    show(text)
-  }
-  function execute() {
-    clear()
+  async function execute() {
     run(true)
+    warn('')
     show('Đang tải Python…')
-    const w = (worker.current = new Worker('./run.js', { type: 'module' }))
-    w.onerror = () => stop('Không tải được Python.')
-    timer.current = window.setTimeout(() => stop('Tải Python quá lâu. Vui lòng thử lại.'), 120000)
-    w.onmessage = ({ data }) => {
-      clearTimeout(timer.current)
-      if (data === 'ready') {
-        show('Đang chạy…')
-        w.postMessage({ code, tests: [], stdin: stdin ? stdin + '\n' : '' })
-        timer.current = window.setTimeout(() => stop('Đã dừng sau 3 giây.'), 3000)
-      } else stop([data.output, data.error].filter(Boolean).join('\n') || '(Không có nội dung in)')
+    try {
+      const a = await executeOnce(stdin)
+      show([a.output, a.error].filter(Boolean).join('\n') || '(Không có nội dung in)')
+    } catch (e: any) {
+      show(e.message)
+    } finally {
+      run(false)
     }
   }
   async function submit() {
     if (!code.trim() || code.length > 20000) return warn('Hãy nhập từ 1 đến 20.000 ký tự mã Python.')
     send(true)
     warn('')
+    grade(null)
     try {
-      await rpc('submit', { task: task.id, source: code })
-      back()
+      const attempts: Attempt[] = []
+      for (const t of task.tests || []) {
+        status('Đang chấm test ' + (attempts.length + 1) + '/' + task.tests.length + '…')
+        attempts.push(await executeOnce(t.input))
+        if (!live.current) return
+      }
+      status('Đang lưu…')
+      const data = await rpc('submit', { task: task.id, source: code, attempts })
+      if (!live.current) return
+      if (data.report?.length) {
+        grade(data)
+        window.scrollTo(0, 0)
+      } else back()
     } catch (e: any) {
       warn(e.message)
     } finally {
       send(false)
+      status('')
     }
   }
+  if (result)
+    return (
+      <div className="school">
+        <button onClick={back}>← Về lớp học</button>
+        <article className="mt-4">
+          <h2>{task.caption} · Đã nộp</h2>
+          <Report tests={task.tests} result={result} />
+          <button onClick={() => grade(null)}>Sửa bài và thử lại</button>
+        </article>
+      </div>
+    )
   return (
     <div className="school">
       <button
@@ -75,6 +132,7 @@ export default function Homework({
           <h2>{task.caption}</h2>
           <small>{task.due ? 'Hạn nộp · ' + date(task.due) : 'Không giới hạn thời gian'}</small>
           <p className="whitespace-pre-wrap">{task.instructions}</p>
+          <Examples tests={task.tests} fill={input} />
           <label>
             Đầu vào cho input()
             <textarea
@@ -85,8 +143,8 @@ export default function Homework({
             />
           </label>
           <small>
-            Chỉ mã nguồn được gửi cho giáo viên. Không ghi mật khẩu hoặc thông tin cá nhân. Hãy đọc mã
-            trước khi chạy.
+            Giáo viên xem được mã nguồn và kết quả các test khi nộp bài. Không ghi mật khẩu hoặc thông
+            tin cá nhân. Hãy đọc mã trước khi chạy.
           </small>
         </article>
         <article>
@@ -104,13 +162,16 @@ export default function Homework({
               <Play />
               Chạy
             </button>
-            <button disabled={!running} onClick={() => stop('Đã dừng.')}>
+            <button
+              disabled={!running && !progress.startsWith('Đang chấm')}
+              onClick={() => cancel.current?.()}
+            >
               <Square />
               Dừng
             </button>
             <button disabled={running || sending} className="gold" onClick={submit}>
               <Send />
-              {sending ? 'Đang nộp…' : 'Nộp bài'}
+              {sending ? progress : 'Nộp bài'}
             </button>
           </div>
           {error && <p role="alert">{error}</p>}Console<pre>{log}</pre>

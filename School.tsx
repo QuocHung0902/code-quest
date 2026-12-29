@@ -1,3 +1,4 @@
+import { Editor, Examples, Report, type Example, type Evaluation } from './TestCases'
 import React, { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { url, anon } from './config.js'
@@ -10,6 +11,7 @@ export async function rpc(op: string, args: any = {}) {
   const { data, error } = await db.rpc('codequest', { op, args })
   if (error) {
     const reasons: Record<string, string> = {
+      bad_tests: 'Bộ test không hợp lệ hoặc chưa chạy đủ test. Hãy tải lại bài.',
       expired: 'Đã hết hạn nộp bài.',
       graded: 'Bài đã được chấm. Không thể nộp lại.',
       changed: 'Bài nộp đã thay đổi. Mở lại mã nguồn mới trước khi chấm.',
@@ -181,7 +183,13 @@ export function Account({ ready }: any) {
   )
 }
 const Homework = React.lazy(() => import('./Homework'))
-type Result = { stars: number | null; submitted: string; grade: number | null; feedback: string }
+type Result = Evaluation & {
+  reviewed: boolean
+  stars: number | null
+  submitted: string
+  grade: number | null
+  feedback: string
+}
 type Member = { id: string; name: string; count: number; results: Record<string, Result> }
 export type Task = {
   id: string
@@ -191,6 +199,7 @@ export type Task = {
   due: string | null
   caption: string
   instructions: string
+  tests: Example[]
   starter: string
 }
 type Room = { id: string; title: string; code: string | null; tasks: Task[]; members: Member[] }
@@ -276,6 +285,7 @@ function Review({
       {error && <p role="alert">{error}</p>}
       {data && (
         <>
+          <Report tests={task.tests} result={data} />
           <pre>{data.source ?? 'Bài nộp cũ chưa lưu mã nguồn.'}</pre>
           {teacher && (
             <form onSubmit={grade}>
@@ -384,8 +394,13 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
   function form(op: string, e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = e.currentTarget
-    const values = Object.fromEntries(new FormData(f))
-    void request(op, { ...values, due: iso(String(values.due || '')), room: room?.id }, f)
+    const fd = new FormData(f)
+    const outputs = fd.getAll('testOut')
+    const tests = fd.getAll('testIn').map((input, i) => ({ input, expected: outputs[i] }))
+    fd.delete('testIn')
+    fd.delete('testOut')
+    const values = Object.fromEntries(fd)
+    void request(op, { ...values, tests, due: iso(String(values.due || '')), room: room?.id }, f)
   }
   if (work)
     return (
@@ -492,7 +507,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                   </button>
                   <form
                     className="composer"
-                    key={String(custom)}
+                    key={String(custom) + room.tasks.length}
                     onSubmit={(e) => form(custom ? 'custom' : 'assign', e)}
                   >
                     {custom ? (
@@ -509,6 +524,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                           Mã khởi đầu (tùy chọn)
                           <textarea rows={4} className="font-mono" name="starter" maxLength={10000} />
                         </label>
+                        <Editor />
                       </>
                     ) : (
                       <>
@@ -547,7 +563,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
               )}
               <p>
                 {room.tasks.length} bài tập · Nộp từ lớp để gửi mã cho giáo viên. Bản nộp mới thay bản
-                trước đến khi hết hạn hoặc được chấm.
+                trước đến khi hết hạn hoặc giáo viên chấm tay. Điểm tự động tính theo lần nộp mới nhất.
               </p>
               {room.tasks.map((t) => {
                 const result = teacher ? null : room.members[0]?.results[t.id]
@@ -562,6 +578,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                           ? (closed ? 'Đã hết hạn · ' : 'Hạn nộp · ') + date(t.due)
                           : 'Không có hạn nộp'}
                       </div>
+                      <Examples tests={t.tests} />
                       {t.instructions && (
                         <div className="my-2 whitespace-pre-wrap">{t.instructions}</div>
                       )}
@@ -626,10 +643,10 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                     ) : (
                       <button
                         className="gold"
-                        disabled={!!closed || result?.grade != null}
+                        disabled={!!closed || result?.reviewed}
                         onClick={() => start(t, room.members[0])}
                       >
-                        {result?.grade != null
+                        {result?.reviewed
                           ? 'Đã chấm'
                           : closed
                             ? 'Đã đóng'
