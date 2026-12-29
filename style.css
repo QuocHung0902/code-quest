@@ -1,0 +1,537 @@
+@import 'tailwindcss';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+@import '@fontsource/be-vietnam-pro/900-italic.css';
+body {
+  background: radial-gradient(ellipse at 50% 15%, #182354, transparent 75%), #070e24;
+  color: #f5f8ff;
+  font:
+    15px/1.6 'Be Vietnam Pro',
+    sans-serif;
+  min-height: 100vh;
+}
+.wrap {
+  width: min(92%, 1260px);
+  margin: auto;
+}
+header {
+  background: #0a112bee;
+  border-bottom: 1px solid #233053;
+}
+.bar,
+nav,
+button,
+.row,
+h2,
+h3,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar {
+  height: 82px;
+  gap: 4vw;
+}
+button,
+a {
+  cursor: pointer;
+  transition: 0.2s;
+  font-weight: 700;
+}
+button {
+  display: inline-flex;
+  background: #202e55;
+  border-radius: 11px;
+  padding: 11px 15px;
+  justify-content: center;
+}
+button:enabled:hover,
+a:hover {
+  filter: brightness(1.25);
+  color: #49e7ff;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.brand,
+nav button,
+.profile,
+.link,
+footer button {
+  background: none;
+  padding: 0;
+}
+.brand {
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -1px;
+  gap: 4px;
+  white-space: nowrap;
+}
+.brand svg {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(140deg, #13e2ff, #6f48ff);
+  padding: 5px;
+  border-radius: 12px;
+  margin-right: 6px;
+  stroke-width: 3;
+}
+em,
+.link,
+a,
+h2 svg {
+  color: #38ddff;
+}
+nav {
+  height: 100%;
+  gap: 2vw;
+}
+nav button {
+  height: 100%;
+  color: #aebbd8;
+  border-radius: 0;
+  position: relative;
+  font-size: 14px;
+}
+.active {
+  color: #43e6ff;
+}
+nav .active:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: #39ddff;
+  box-shadow: 0 -3px 15px #17bfff;
+}
+.bar button[title='Âm thanh'],
+.cash {
+  border: 1px solid #2b3960;
+  background: #151f40;
+  padding: 9px;
+  border-radius: 50px;
+}
+.cash {
+  color: #ffd152;
+  padding-inline: 14px;
+}
+.profile b {
+  background: #5042ac;
+  border: 2px solid #9184ff;
+  border-radius: 50%;
+  font-size: 26px;
+  width: 46px;
+}
+.profile div {
+  text-align: left;
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+small {
+  display: block;
+  color: #97abce;
+  font-weight: 400;
+}
+main {
+  padding: 30px 0;
+}
+.hero {
+  background: url(/hero.png) center/cover;
+  border: 1px solid #414fa0;
+  border-radius: 25px;
+  aspect-ratio: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  padding-left: 5%;
+  box-shadow: 0 12px 40px #0003;
+}
+.tag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: 3px;
+  font-weight: bold;
+  color: #74ecff;
+  font-size: clamp(12px, 1.12vw, 16px);
+}
+.tag span {
+  width: 30px;
+  height: 2px;
+  background: currentColor;
+}
+h1 {
+  font-size: clamp(48px, 6.1vw, 86px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.055em;
+  line-height: 1.25;
+  text-shadow:
+    0 5px #243f9a,
+    0 9px 15px #02082a80;
+}
+p {
+  color: #bcc9e6;
+  margin: 12px 0 20px;
+}
+.hero p {
+  font-size: clamp(14px, 1.36vw, 20px);
+  margin: 4px 0 8%;
+  color: #e3ebff;
+}
+.hero p {
+  margin-bottom: 3%;
+}
+.gold,
+.gold:enabled:hover {
+  background: linear-gradient(#ffe56b, #ffb715);
+  color: #261941;
+  box-shadow:
+    0 4px #dc7706,
+    0 6px 25px #ffa60040;
+}
+.big {
+  padding: 15px 26px;
+  font-size: 19px;
+  gap: 14px;
+  border-radius: 14px;
+}
+.row,
+footer {
+  justify-content: space-between;
+}
+.row {
+  margin: 32px 0 18px;
+}
+h2 {
+  font-size: 26px;
+  font-weight: bold;
+  margin-bottom: 18px;
+}
+.row h2 {
+  margin: 0;
+}
+h2 svg {
+  width: 29px;
+  height: 29px;
+}
+.cards,
+.game {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+article,
+.world {
+  background: linear-gradient(125deg, #18274e, #101a38);
+  border: 1px solid #31416a;
+  border-radius: 19px;
+  padding: 22px;
+  min-width: 0;
+}
+.world {
+  display: block;
+  text-align: left;
+  padding: 0;
+  overflow: hidden;
+  font-weight: 400;
+  color: #b9c5e0;
+  font-size: 13px;
+}
+.world:enabled {
+  border-color: #36dffd;
+  box-shadow: 0 0 20px #19d4ff1a;
+}
+.world:enabled:hover {
+  transform: translateY(-4px);
+  filter: brightness(1.1);
+}
+.world:disabled {
+  opacity: 1;
+}
+.scene {
+  height: clamp(130px, 12vw, 175px);
+  background: url(/world.png) center/auto 300%;
+  position: relative;
+  padding: 14px;
+}
+.locked .scene:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #060c2845;
+}
+.scene span,
+.scene b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #061330db;
+  padding: 5px 12px;
+  border-radius: 9px;
+  font-weight: bold;
+  color: white;
+  position: relative;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.scene b {
+  position: absolute;
+  right: 14px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+}
+section {
+  padding: 16px 20px 20px;
+}
+h3 {
+  font-weight: bold;
+  font-size: 19px;
+  color: white;
+  margin-bottom: 13px;
+}
+.world p {
+  margin: -7px 0 14px;
+}
+progress {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 7px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #2a3961;
+}
+progress::-webkit-progress-bar {
+  background: #2a3961;
+}
+progress::-webkit-progress-value {
+  background: #35e2ff;
+}
+footer {
+  margin-top: 32px;
+  color: #8295bc;
+  font-size: 13px;
+}
+.mission {
+  width: 100%;
+  margin: 7px 0;
+  padding: 20px;
+}
+.game {
+  grid-template-columns: 0.85fr 1.2fr 1.15fr;
+  gap: 14px;
+}
+.game article {
+  padding: 16px;
+}
+.arena {
+  background:
+    linear-gradient(#09153166, #0a1639 80%),
+    url(/hero.png) left center/cover;
+}
+canvas {
+  width: 100%;
+}
+pre,
+input,
+select {
+  background: #060f28;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 12px 0;
+  color: #70efff;
+  max-height: 200px;
+  overflow: auto;
+  max-width: 100%;
+}
+input,
+select {
+  margin-right: 10px;
+  border: 1px solid #384676;
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #050b22d9;
+  z-index: 10;
+}
+.veil article {
+  max-width: 440px;
+  animation: pop 0.35s;
+}
+.veil h2 {
+  justify-content: center;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.8);
+  }
+}
+@media (max-width: 1130px) {
+  .profile div,
+  .profile > svg {
+    display: none;
+  }
+  .bar {
+    gap: 2vw;
+  }
+  .game {
+    grid-template-columns: 1fr 1fr;
+  }
+  .game article:first-child {
+    grid-column: 1/-1;
+  }
+  .wrap {
+    width: 95%;
+  }
+}
+@media (max-width: 960px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 48px;
+    justify-content: space-around;
+  }
+  .cards {
+    gap: 12px;
+  }
+  .hero {
+    min-height: 300px;
+  }
+  .world h3 {
+    font-size: 16px;
+  }
+  section {
+    padding: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .wrap {
+    width: 93%;
+  }
+  .cards,
+  .game {
+    grid-template-columns: 1fr;
+  }
+  .scene {
+    height: 165px;
+  }
+  .hero {
+    background:
+      linear-gradient(transparent 32%, #0c1752 62%),
+      url(/hero.png) 82% top/auto 58% no-repeat,
+      #0c1752;
+    min-height: 440px;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 0 26px;
+  }
+  .hero p {
+    font-size: 12px;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 11vw;
+  }
+  .tag {
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+  .big {
+    font-size: 16px;
+    padding: 11px 18px;
+  }
+  nav button {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 3px;
+  }
+  nav {
+    height: 58px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .brand svg {
+    width: 28px;
+    height: 28px;
+  }
+  .bar > div {
+    gap: 6px;
+  }
+  .profile b {
+    width: 34px;
+    font-size: 19px;
+  }
+  .cash,
+  .bar button[title='Âm thanh'] {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .row {
+    margin: 22px 0 13px;
+  }
+  h2 {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .link {
+    font-size: 12px;
+    gap: 0;
+  }
+  main {
+    padding-top: 16px;
+  }
+  .row svg {
+    width: 18px;
+  }
+  .scene {
+    background-size: auto 301%;
+  }
+}
+.hero {
+  width: 100%;
+  aspect-ratio: 3;
+}
+@media (max-width: 960px) {
+  .hero {
+    aspect-ratio: auto;
+  }
+}
+
+.trophy {
+  background: url(/atlas.png) right bottom/200% 400%;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.veil article {
+  max-height: 95vh;
+  overflow: auto;
+}
+.game pre {
+  margin-block: 8px;
+}

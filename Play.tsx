@@ -1,0 +1,327 @@
+import { fixtures } from './advanced'
+import React, { useState, useRef, useEffect } from 'react'
+import CodeMirror from '@uiw/react-codemirror'
+import { python } from '@codemirror/lang-python'
+import { lessons, worlds } from './lessons'
+import { Bot, Lightbulb, Play, Square, RotateCcw, Trophy } from 'lucide-react'
+const labels: Record<string, string> = {
+  If: 'if hoặc elif',
+  Else: 'else',
+  While: 'while',
+  For: 'for',
+  And: 'and',
+  FunctionDef: 'def',
+  Return: 'return',
+  FloorDiv: '//',
+  Break: 'break',
+  Dict: 'từ điển',
+  Tuple: 'tuple hoặc tách cặp',
+  Subscript: 'truy cập bằng []',
+  Slice: 'cắt chuỗi với dấu :',
+  Assign: 'phép gán',
+  Add: '+',
+  Mult: '*',
+  Mod: '%',
+}
+const extensions = [python()]
+function track(s: string) {
+  let x = 0,
+    y = 0,
+    d = 0,
+    hit = false
+  for (const a of s) {
+    if (a === 'F') {
+      x += [1, 0, -1, 0][d]
+      y += [0, 1, 0, -1][d]
+    } else d = (d + (a === 'R' ? 1 : 3)) % 4
+    if (x < 0 || x > 4 || y < 0 || y > 3 || (x === 1 && y === 2)) {
+      hit = true
+      break
+    }
+  }
+  return { x, y, d, hit }
+}
+function Board({ path, goal, boss, color }: any) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current!.getContext('2d')!,
+      r = track(path),
+      g = track(goal)
+    c.clearRect(0, 0, 500, 395)
+    function icon(t: string, x: number, y: number, n = 38) {
+      c.textAlign = 'center'
+      c.font = 'bold ' + n + 'px Arial'
+      c.fillStyle = 'white'
+      c.fillText(t, x, y)
+    }
+    for (let y = 0; y < 4; y++)
+      for (let x = 0; x < 5; x++) {
+        const u = 222 + (x - y) * 53,
+          v = 104 + (x + y) * 28
+        for (let h = 16; h >= 0; h -= 4) {
+          c.beginPath()
+          c.moveTo(u, v - 27 + h)
+          c.lineTo(u + 52, v + h)
+          c.lineTo(u, v + 27 + h)
+          c.lineTo(u - 52, v + h)
+          c.closePath()
+          c.fillStyle = h ? '#185277' : (x + y) % 2 ? '#31a996' : '#48c4a6'
+          c.fill()
+          c.strokeStyle = h ? '#185277' : '#8deacc'
+          c.stroke()
+        }
+        if (x === 1 && y === 2) icon('🌲', u, v, 60)
+        if (x === 4 && y === 3) icon(boss ? '👾' : '🏰', u, v, 54)
+        if (goal && x === g.x && y === g.y) icon('🪙', u, v)
+        if (x === r.x && y === r.y && !r.hit) {
+          function rect(a: number, b: number, w: number, h: number, col: string) {
+            c.beginPath()
+            c.roundRect(u + a, v + b, w, h, 10)
+            c.fillStyle = col
+            c.fill()
+          }
+          rect(-15, -29, 30, 30, color)
+          rect(-28, -62, 56, 42, color)
+          rect(-23, -56, 46, 30, '#082050')
+          for (let i of [-12, 6]) rect(i, -47, 6, 13, '#2ffaff')
+          icon(['↘', '↙', '↖', '↗'][r.d], u + 31, v + 9, 29)
+        }
+      }
+  }, [path, color])
+  return <canvas width="500" height="395" ref={ref} />
+}
+export default function Game({ id, finish, next, color }: any) {
+  const tests = fixtures[id - 15] ?? []
+  const free = id === -1,
+    boss = !free && id % 5 === 4
+  const [name, task, info, start, target, hint, need, goal = ''] = lessons[id] || [
+    'Phòng thực hành',
+    'Thử một ý tưởng bằng Python hoặc điều khiển robot trên sân.',
+    'Dùng print(...) để xem kết quả trong Console.',
+    'print("Code Quest")',
+    '',
+    'Thử dùng for i in range(3): rồi thụt vào 4 dấu cách và gọi move_forward().',
+  ]
+  const [code, set] = useState(start),
+    [log, show] = useState('Sẵn sàng.'),
+    [path, walk] = useState(''),
+    [tips, tell] = useState(0),
+    [busy, run] = useState(false),
+    [won, win] = useState(0)
+  const worker = useRef<Worker | null>(null),
+    timer = useRef(0)
+  function clear() {
+    worker.current?.terminate()
+    clearTimeout(timer.current)
+  }
+  useEffect(() => clear, [])
+  function stop(msg = 'Đã dừng.') {
+    clear()
+    run(false)
+    show(msg)
+  }
+  function execute(submit: boolean) {
+    clear()
+    run(true)
+    walk('')
+    show('Đang tải Python…')
+    const w = (worker.current = new Worker('/run.js', { type: 'module' }))
+    timer.current = window.setTimeout(() => stop('Tải Python quá lâu. Hãy thử lại.'), 25000)
+    w.onerror = () => stop('Không tải được Python. Kiểm tra máy chủ.')
+    w.onmessage = ({ data }) => {
+      clearTimeout(timer.current)
+      if (data === 'ready') {
+        show('Đang chạy…')
+        w.postMessage({ code, tests })
+        timer.current = window.setTimeout(
+          () => stop('Quá 3 giây. Kiểm tra điều kiện dừng vòng lặp.'),
+          3000,
+        )
+        return
+      }
+      w.terminate()
+      const { error, output, actions, nodes } = data
+      if (error) {
+        const explanations: any = {
+          SyntaxError: 'Kiểm tra ngoặc, dấu nháy và dấu hai chấm.',
+          NameError: 'Kiểm tra cách viết tên và khai báo biến trước khi dùng.',
+          TypeError: 'Kiểm tra kiểu dữ liệu. Số và chuỗi cần chuyển về cùng kiểu.',
+          IndentationError: 'Thụt vào 4 dấu cách sau dấu hai chấm.',
+          ZeroDivisionError: 'Không thể chia cho 0.',
+        }
+        return stop(
+          (output || '') +
+            '\n' +
+            (explanations[Object.keys(explanations).find((k) => error.includes(k)) || ''] ||
+              'Kiểm tra lại lệnh ở dòng báo lỗi.') +
+            '\n' +
+            error,
+        )
+      }
+      function step(i: number) {
+        const s = actions.slice(0, i).join(''),
+          r = track(s),
+          g = track(goal)
+        if (r.hit) return stop('Robot gặp cây hoặc ra ngoài sân. Kiểm tra hướng đi.')
+        walk(s)
+        if (i < actions.length) {
+          timer.current = window.setTimeout(() => step(i + 1), 310)
+          return
+        }
+        const available = [...nodes]
+        const missing = need?.split(' ').find((key: string) => {
+          const j = available.indexOf(key)
+          if (j < 0) return true
+          available.splice(j, 1)
+          return false
+        })
+        const wrong = free
+          ? ''
+          : goal && (r.x !== g.x || r.y !== g.y)
+            ? 'Robot chưa đến đồng vàng.'
+            : output !== target
+              ? 'So sánh từng dòng với kết quả cần in.'
+              : tests.length && goal && s !== goal
+                ? 'Kiểm tra thứ tự lệnh robot.'
+                : missing
+                  ? 'Hãy kiểm tra cách dùng ' + (labels[missing] || missing) + ' trong bài.'
+                  : data.feedback
+        stop(
+          (output || '(Không có nội dung in)') +
+            (free
+              ? ''
+              : '\n' + (wrong || 'Chính xác! ' + info + (submit ? '' : ' Nhấn Nộp bài để nhận sao.'))),
+        )
+        if (submit && !wrong && !free) {
+          win(3 - tips)
+          finish(id, 3 - tips)
+        }
+      }
+      step(0)
+    }
+  }
+  return (
+    <>
+      <h2>
+        {free
+          ? 'Python'
+          : worlds[Math.floor(id / 5)] + '  /  ' + (boss ? 'BOSS' : 'Màn ' + ((id % 5) + 1))}{' '}
+        · {name}
+      </h2>
+      <div className="game">
+        <article>
+          <h3>🎯 Nhiệm vụ</h3>
+          <p>{task}</p>
+          {tests.length > 0 && (
+            <>
+              Dữ liệu có sẵn<pre>{tests[0][0]}</pre>
+              <small>
+                Dùng biến đã cho thay vì nhập lại giá trị mẫu. Bài được chạy với nhiều bộ dữ liệu.
+              </small>
+            </>
+          )}
+          {target && (
+            <>
+              Kết quả cần in<pre>{target}</pre>
+            </>
+          )}
+          <h3>
+            <Bot /> CODE BOT
+          </h3>
+          <p>{info}</p>
+          <button onClick={() => tell(tips + 1)} disabled={tips === 2}>
+            <Lightbulb /> Gợi ý {tips}/2
+          </button>
+          {tips > 0 && (
+            <p>
+              {tips === 1
+                ? 'Đọc kỹ yêu cầu rồi chạy thử. ' +
+                  (goal ? 'Đếm các ô theo mũi tên.' : 'Kiểm tra chữ hoa và kiểu dữ liệu.')
+                : hint}
+            </p>
+          )}
+          {!free && <small>Mỗi gợi ý giảm một sao. Có thể chơi lại.</small>}
+        </article>
+        <article className="arena">
+          <h3>{boss ? '👾 Boss · ' + name : 'Sân robot'}</h3>
+          <Board {...{ path, goal, boss, color }} />
+          <p>
+            move_forward() · tiến một ô<br />
+            turn_right() · rẽ phải 90°
+            <br />
+            turn_left() · rẽ trái 90°
+          </p>
+        </article>
+        <article>
+          <h3>
+            🐍 main.py{' '}
+            <button
+              className="ml-auto"
+              title="Đặt lại"
+              onClick={() => {
+                stop('Đã đặt lại.')
+                set(start)
+                walk('')
+              }}
+            >
+              <RotateCcw />
+            </button>
+          </h3>
+          <CodeMirror
+            value={code}
+            extensions={extensions}
+            theme="dark"
+            height={tests.length ? '315px' : '245px'}
+            editable={!busy}
+            onChange={set}
+          />
+          <div className="flex flex-wrap gap-2 my-4">
+            <button disabled={busy} onClick={() => execute(false)}>
+              <Play />
+              Chạy
+            </button>
+            <button disabled={!busy} onClick={() => stop()}>
+              <Square />
+              Dừng
+            </button>
+            {!free && (
+              <button className="gold" disabled={busy} onClick={() => execute(true)}>
+                Nộp bài
+              </button>
+            )}
+          </div>
+          Console<pre>{log}</pre>
+        </article>
+      </div>
+      {won > 0 && (
+        <div className="veil">
+          <article className="text-center">
+            <Trophy className="mx-auto text-yellow-300" />
+            {id === lessons.length - 1 && <div className="scene trophy" />}
+            <h2>
+              {id === lessons.length - 1
+                ? 'Đã đánh bại Bug Virus!'
+                : boss
+                  ? 'Đã vượt qua Boss!'
+                  : 'Hoàn thành!'}
+            </h2>
+            <h2 className="text-yellow-300">{'★'.repeat(won)}</h2>
+            <p>{info}</p>
+            <p>Thưởng lần đầu · 50 XP và 10 vàng</p>
+            <button
+              onClick={() => {
+                win(0)
+                tell(0)
+              }}
+            >
+              Chơi lại
+            </button>{' '}
+            <button className="gold" onClick={next}>
+              {id === lessons.length - 1 ? 'Bản đồ' : 'Màn tiếp theo'}
+            </button>
+          </article>
+        </div>
+      )}
+    </>
+  )
+}
