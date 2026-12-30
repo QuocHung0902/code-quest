@@ -1,3 +1,4 @@
+import AuditPanel from './Review'
 import { Editor, Examples, Report, type Example, type Evaluation } from './TestCases'
 import React, { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
@@ -598,6 +599,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                           : 'Không có hạn nộp'}
                       </div>
                       <Examples tests={t.tests} />
+                      {teacher&&<AuditPanel room={room.id} task={t.id} title={title(t)} problems={[{caption:title(t),starter:t.starter}]}/>}
                       {t.instructions && (
                         <div className="my-2 whitespace-pre-wrap">{t.instructions}</div>
                       )}

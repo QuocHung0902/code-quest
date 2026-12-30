@@ -1,3 +1,4 @@
+import Review from './Review'
 import React, { useEffect, useState, useRef } from 'react'
 import { Timer, Radio, Trophy, ChevronRight, Users, RefreshCw } from 'lucide-react'
 import { db, type Task, date } from './School'
@@ -388,6 +389,7 @@ export default function Arena({
                 Giữ điểm cao nhất mỗi bài. Nếu bằng điểm, ai đạt tổng đó sớm hơn xếp trước. Thời gian
                 tính từ lúc bắt đầu.
               </small>
+              {teacher&&view.problems&&<Review key={game} room={room.id} game={game} title={view.title} problems={view.problems}/>}
               <div className="overflow-x-auto">
                 <table>
                   <thead>

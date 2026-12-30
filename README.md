@@ -26,6 +26,12 @@ Trò chơi học Python bằng tiếng Việt, gồm **16 vùng, 80 màn, 16 Bos
 
 Supabase Realtime thông báo có thay đổi, sau đó ứng dụng lấy điểm từ máy chủ với quyền của tài khoản hiện tại. Ứng dụng cũng tải lại định kỳ, mỗi 3 giây nếu mất kết nối Realtime. Khi mất mạng hoàn toàn, số liệu hiển thị có thể cũ. Khi thi, giáo viên thấy bộ đếm ẩn trang và dán vào trình soạn thảo cùng thời điểm gần nhất. Trình duyệt có thể bỏ sót sự kiện và các hành động này có thể hợp lệ. Giáo viên cần đối chiếu trước khi kết luận.
 
+## Đối chiếu bài nộp
+
+Giáo viên mở **Lịch sử & báo cáo gian lận** ở bài tập hoặc bảng xếp hạng phòng thi. Dùng bộ lọc để xem từng học sinh, mở một nhóm để so sánh các bản nộp cùng đề. So sánh cú pháp có bỏ qua chú thích, định dạng và một số tên biến, có thể bỏ sót hoặc báo trùng các lời giải độc lập. Xem mã và trao đổi với học sinh trước khi kết luận.
+
+Mỗi lần nộp được chấp nhận đều được lưu từ khi cập nhật. Các bản cũ chỉ gồm điểm tốt nhất mỗi bài thi và bản bài tập gần nhất còn lưu. Chọn **Làm mới báo cáo** để cập nhật. **Xuất Excel** lấy dữ liệu mới và tạo bốn trang tính về kết quả, lịch sử, tín hiệu và nhóm mã giống nhau. Tệp không chứa mã nguồn hay nội dung test. Chỉ chia sẻ với người được phép xem thông tin học sinh.
+
 ## Chấm bằng bộ test
 
 - Trong **Tự tạo bài Python**, nhấn **Thêm test** để nhập từng cặp đầu vào và đầu ra mong đợi (tối đa 10 cặp, đánh dấu **Test ẩn** cho từng cặp cần giữ kín). Nhập nhiều dòng nếu cần. Để trống khi không có dữ liệu. Ví dụ với bài gấp đôi, nhập 21 và 42 cho test đầu, -3 và -6 cho test thứ hai. Không in lời nhắc nhập liệu nếu đề không yêu cầu.
@@ -110,7 +116,7 @@ Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị 
 
 ## Cấu hình máy chủ cho bản sao dự án
 
-- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql và supabase/migrations/20261229135635_python_test_suites.sql và supabase/migrations/20261230122444_quest_rewards.sql rồi supabase/migrations/20261230124525_live_competitions.sql và supabase/migrations/20261230125407_server_judge.sql theo thứ tự. Triển khai judge.ts thành Edge Function judge với xác minh JWT bật. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
+- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql và supabase/migrations/20261229135635_python_test_suites.sql và supabase/migrations/20261230122444_quest_rewards.sql rồi supabase/migrations/20261230124525_live_competitions.sql và supabase/migrations/20261230125407_server_judge.sql rồi supabase/migrations/20261230130411_submission_review.sql theo thứ tự. Triển khai judge.ts thành Edge Function judge với xác minh JWT bật. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
 - Supabase Auth quản lý mật khẩu. Trình duyệt dùng sessionStorage cho phiên đăng nhập. Định danh đăng nhập nội bộ sử dụng miền .invalid. Tạo tối đa 240 lượt đăng ký mỗi giờ trên toàn dự án. Không dùng lại mật khẩu từ dịch vụ khác.
 - Bảng trong schema cq bật RLS và không cho trình duyệt truy cập trực tiếp. Hàm public.codequest dùng auth.uid() để xác định người gọi, phân quyền theo sở hữu và thành viên. Tài khoản giáo viên chỉ quản lý lớp của họ. Chưa có cơ chế xác minh giáo viên, lọc mật khẩu bị rò rỉ hoặc giới hạn tài nguyên theo từng trường.
 - node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. contest-ui.mjs, online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.

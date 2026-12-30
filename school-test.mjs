@@ -13,6 +13,7 @@ await db.exec(readFileSync('supabase/migrations/20261229135635_python_test_suite
 await db.exec(readFileSync('supabase/migrations/20261230122444_quest_rewards.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261230124525_live_competitions.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261230125407_server_judge.sql', 'utf8'))
+await db.exec(readFileSync('supabase/migrations/20261230130411_submission_review.sql', 'utf8'))
 await db.exec('set role anon')
 await assert.rejects(db.query("select public.codequest('load')"), /permission denied/)
 await db.exec('set role authenticated')
@@ -64,6 +65,9 @@ assert.equal((await duel(0,'state',{game})).board.find(r=>r.name==='User2').sign
 await duel(2,'state',{game})
 assert.equal((await trusted(entry.attempts,{...entry,room})).auto_score,10)
 await trusted([{output:'0',error:''}],{...entry,room})
+await assert.rejects(duel(2,'history',{game}),/denied/)
+await assert.rejects(duel(1,'history',{game}),/denied/)
+assert.deepEqual((await duel(0,'history',{game})).map(x=>x.score),[0,10])
 const board = (await duel(3, 'state', { game })).board
 assert.equal(board[0].signals,null)
 assert.equal(board[0].total, 10)
@@ -139,6 +143,8 @@ assert.deepEqual(
 )
 attempts[2].error = ''
 assert.equal((await trusted(attempts)).auto_score, 10)
+assert.equal((await duel(0,'history',{task:auto})).length,2)
+await assert.rejects(duel(2,'history',{task:auto}),/denied/)
 const review = await rpc(0, 'read_code', { task: auto, student })
 assert.equal(review.report[2].passed, true)
 await rpc(0, 'grade', { task: auto, student, submitted: review.submitted, grade: 9 })
