@@ -11,6 +11,7 @@ await db.exec(readFileSync('school.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261229134637_classroom_grading.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261229135635_python_test_suites.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261230122444_quest_rewards.sql', 'utf8'))
+await db.exec(readFileSync('supabase/migrations/20261230124525_live_competitions.sql', 'utf8'))
 await db.exec('set role anon')
 await assert.rejects(db.query("select public.codequest('load')"), /permission denied/)
 await db.exec('set role authenticated')
@@ -28,6 +29,44 @@ await assert.rejects(rpc(2, 'create', { title: 'abc' }), /denied/)
 await assert.rejects(rpc(2, 'win', { level: 10, stars: 3 }), /locked/)
 await rpc(0, 'assign', { room, level: 10, note: 'Nộp bài' })
 for (let i of [2, 3]) await rpc(i, 'join', { code })
+async function duel(i, op, params = {}) {
+  await db.query("select set_config('test.uid',$1,false)", [people[i]])
+  return (
+    await db.query('select public.contest($1,$2::jsonb) as result', [
+      op,
+      JSON.stringify({ room, ...params }),
+    ])
+  ).rows[0].result
+}
+const spec = {
+  title: 'Python',
+  minutes: 5,
+  problems: [
+    { caption: 'X', instructions: 'Test', starter: '', tests: [{ input: '2', expected: '4' }] },
+  ],
+}
+await assert.rejects(duel(2, 'create', spec), /denied/)
+const game = await duel(0, 'create', spec)
+await assert.rejects(duel(1, 'state', { game }), /denied/)
+await assert.rejects(duel(2, 'start', { game }), /denied/)
+await duel(2, 'join', { game })
+const entry = { game, index: 0, source: 'print(4)', attempts: [{ output: '4', error: '' }] }
+assert.equal((await duel(2, 'state', { game })).problems, null)
+await assert.rejects(duel(2, 'submit', entry), /closed/)
+await duel(0, 'start', { game })
+await assert.rejects(duel(3, 'submit', entry), /denied/)
+await duel(3, 'join', { game })
+assert.equal((await duel(2, 'submit', entry)).auto_score, 10)
+await duel(2, 'submit', { ...entry, attempts: [{ output: '0', error: '' }] })
+const board = (await duel(3, 'state', { game })).board
+assert.equal(board[0].total, 10)
+assert.equal(board[1].rank, 2)
+assert.equal(board[1].me, true)
+await duel(0, 'end', { game })
+await assert.rejects(duel(2, 'submit', entry), /closed/)
+await assert.rejects(duel(0, 'start', { game }), /closed/)
+console.log('PASS arena permissions, clock, best score, standings')
+
 const builtin = (await rpc(2, 'rooms'))[0].tasks[0].id
 await rpc(2, 'win', { level: 10, stars: 3, task: builtin, source: 'print(22)' })
 const profile = await rpc(2, 'win', { level: 10, stars: 1 })

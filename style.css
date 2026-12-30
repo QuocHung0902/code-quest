@@ -932,3 +932,92 @@ select {
     padding: 8px;
   }
 }
+.duelLink {
+  width: 100%;
+  background: linear-gradient(115deg, #393b9c, #522786);
+  color: #fff;
+  border: 1px solid #8f87ff;
+  margin: 0 0 18px;
+}
+.arenaPage {
+  max-width: 1120px;
+}
+.problemGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 10px;
+  margin: 15px 0;
+}
+.problemGrid button {
+  display: block;
+  text-align: left;
+  border: 1px solid #394a77;
+}
+.problemGrid [aria-pressed='true'] {
+  border-color: #2ae6ed;
+  background: #164459;
+}
+.problemGrid [aria-pressed='true'] small {
+  color: #88f6ff;
+}
+.matchHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 20px 0;
+  background: radial-gradient(ellipse at right, #39206e, transparent), #102250;
+}
+.matchHeader h2 {
+  margin: 3px 0;
+}
+.matchHeader strong {
+  font: 700 32px monospace;
+  color: #55f9dc;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.matchHeader strong.urgent {
+  color: #ffbb74;
+}
+.scoreboard {
+  margin-top: 20px;
+}
+.scoreboard table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.scoreboard :is(th, td) {
+  padding: 13px 15px;
+  border-bottom: 1px solid #33446b;
+}
+.scoreboard th {
+  font-size: 13px;
+  color: #a2b6df;
+}
+.scoreboard td:first-child,
+.scoreboard b {
+  color: #ffdf70;
+}
+.scoreboard .mine {
+  background: #164359;
+  color: #62f8fe;
+}
+.arenaPage .mission {
+  text-align: left;
+}
+@media (max-width: 620px) {
+  .scoreboard :is(th, td) {
+    padding: 10px 8px;
+  }
+  .arenaPage .mission {
+    font-size: 13px;
+    padding: 12px;
+  }
+}

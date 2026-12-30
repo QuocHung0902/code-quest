@@ -182,6 +182,7 @@ export function Account({ ready }: any) {
     </div>
   )
 }
+const Arena = React.lazy(() => import('./Arena'))
 const Homework = React.lazy(() => import('./Homework'))
 type Result = Evaluation & {
   reviewed: boolean
@@ -349,6 +350,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
     [busy, wait] = useState(true),
     [error, warn] = useState(''),
     [selected, select] = useState('')
+  const [arena, showArena] = useState(false)
   const [custom, choose] = useState(false),
     [work, edit] = useState<{ task: Task; initial: string } | null>(null)
   async function start(t: Task, m: Member) {
@@ -402,6 +404,19 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
     const values = Object.fromEntries(fd)
     void request(op, { ...values, tests, due: iso(String(values.due || '')), room: room?.id }, f)
   }
+  if (arena && room)
+    return (
+      <React.Suspense fallback="Đang mở phòng thi…">
+        <Arena
+          room={room}
+          teacher={teacher}
+          back={() => {
+            showArena(false)
+            void request()
+          }}
+        />
+      </React.Suspense>
+    )
   if (work)
     return (
       <React.Suspense fallback="Đang mở Python…">
@@ -482,6 +497,9 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                 <Users />
                 {room.title}
               </h2>
+              <button className="duelLink" onClick={() => showArena(true)}>
+                🏆 Phòng thi trực tuyến <ArrowRight />
+              </button>
               {teacher ? (
                 <>
                   <div className="flex gap-3 flex-wrap items-center">

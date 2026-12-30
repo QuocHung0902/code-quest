@@ -16,6 +16,16 @@ Trò chơi học Python bằng tiếng Việt, gồm **16 vùng, 80 màn, 16 Bos
 6. Chỉ giáo viên của lớp thấy bảng xếp hạng. Xếp theo tổng điểm đã chấm, bằng điểm cùng hạng, chưa được chấm bài nào thì chưa xếp hạng. CSV gồm sao, điểm từng bài và tổng. Điểm lớp độc lập với XP và sao. Thu hồi bài xóa kết quả bài trong lớp. Rời lớp hoặc xóa thành viên xóa bài nộp của thành viên đó trong lớp, giữ tiến trình cá nhân.
 7. Trên máy dùng chung, không lưu mật khẩu vào trình duyệt và luôn **Đăng xuất**. Tài khoản lưu trực tuyến. Tiến trình khách tách riêng, không tự nhập vào tài khoản. Khi chuyển máy hãy đăng nhập lại. Tải lại trang để lấy thay đổi vừa thực hiện từ máy khác.
 
+## Thi đấu trực tuyến
+
+1. Giáo viên mở **Lớp học → chọn lớp → Phòng thi trực tuyến → Tạo phòng thi**. Nhập tên, đặt 1–180 phút và chọn 1–5 đề theo thứ tự thi. Có 12 đề mẫu và các bài Python tự tạo có bộ test trong lớp. Phòng lưu bản sao của đề khi tạo.
+2. Bấm **Mở phòng chờ**. Học sinh vào đúng lớp, chọn **Phòng thi trực tuyến**, chọn tên phòng và **Tham gia thi**. Người ngoài lớp không thể tham gia. Người vào muộn dùng thời gian còn lại. Chỉ chủ lớp mới có thể bắt đầu hoặc đóng thi.
+3. Khi giáo viên bấm **Bắt đầu thi**, các thí sinh cùng nhận đề và đồng hồ đếm ngược. Chọn bài, thử bằng **Chạy** rồi **Nộp bài**. Dùng nút **Danh sách bài thi** để đổi bài mà vẫn giữ mã nháp trong phòng. Rời phòng hoặc tải lại sẽ mất nháp, điểm đã lưu vẫn còn. Mỗi lần nộp chạy toàn bộ test nên cần nộp trước khi hết giờ. Máy chủ đóng nhận bài đúng hạn.
+4. Điểm mỗi bài tối đa 10, tỉ lệ với số test đúng. Nộp nhiều lần chỉ giữ điểm và mã của lần tốt nhất đầu tiên. Xếp theo tổng giảm dần rồi thời gian đạt tổng điểm tăng dần (tính tới giây), trùng cả hai thì đồng hạng. Bảng thi tách riêng điểm bài tập và XP. Thí sinh thấy biệt danh và điểm thi của nhau trong phòng, không xem được mã của bạn.
+5. Giáo viên có thể **Kết thúc sớm**. Phòng đã đóng giữ bảng kết quả cho thí sinh đã tham gia và giáo viên. Khi học sinh rời hoặc bị xóa khỏi lớp, dữ liệu thi của học sinh trong lớp cũng được xóa.
+
+Supabase Realtime thông báo có thay đổi, sau đó ứng dụng lấy điểm từ máy chủ với quyền của tài khoản hiện tại. Ứng dụng cũng tải lại định kỳ, mỗi 3 giây nếu mất kết nối Realtime. Khi mất mạng hoàn toàn, số liệu hiển thị có thể cũ. Đây là thi đấu luyện tập với test công khai và Python chạy trong trình duyệt, chưa có cơ chế chống gian lận cho thi chính thức.
+
 ## Chấm bằng bộ test
 
 - Trong **Tự tạo bài Python**, nhấn **Thêm test** để nhập từng cặp đầu vào và đầu ra mong đợi (tối đa 10 cặp công khai). Nhập nhiều dòng nếu cần. Để trống khi không có dữ liệu. Ví dụ với bài gấp đôi, nhập 21 và 42 cho test đầu, -3 và -6 cho test thứ hai. Không in lời nhắc nhập liệu nếu đề không yêu cầu.
@@ -100,8 +110,8 @@ Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị 
 
 ## Cấu hình máy chủ cho bản sao dự án
 
-- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql và supabase/migrations/20261229135635_python_test_suites.sql và supabase/migrations/20261230122444_quest_rewards.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
+- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql và supabase/migrations/20261229135635_python_test_suites.sql và supabase/migrations/20261230122444_quest_rewards.sql rồi supabase/migrations/20261230124525_live_competitions.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
 - Supabase Auth quản lý mật khẩu. Trình duyệt dùng sessionStorage cho phiên đăng nhập. Định danh đăng nhập nội bộ sử dụng miền .invalid. Tạo tối đa 240 lượt đăng ký mỗi giờ trên toàn dự án. Không dùng lại mật khẩu từ dịch vụ khác.
 - Bảng trong schema cq bật RLS và không cho trình duyệt truy cập trực tiếp. Hàm public.codequest dùng auth.uid() để xác định người gọi, phân quyền theo sở hữu và thành viên. Tài khoản giáo viên chỉ quản lý lớp của họ. Chưa có cơ chế xác minh giáo viên, lọc mật khẩu bị rò rỉ hoặc giới hạn tài nguyên theo từng trường.
-- node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.
+- node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. contest-ui.mjs, online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.
 - Không nhập dữ liệu riêng tư vào bài tập. Worker không được truyền hồ sơ. Chưa có giới hạn cứng bộ nhớ hoặc môi trường cách ly tuyệt đối cho mã Python độc hại.

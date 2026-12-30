@@ -9,10 +9,17 @@ export default function Homework({
   task,
   initial,
   back,
+  match,
 }: {
   task: Task
   initial: string
   back: () => void
+  match?: {
+    closed: boolean
+    submit: (source: string, attempts: Attempt[]) => Promise<Evaluation>
+    draft: (code: string) => void
+    busy: (v: boolean) => void
+  }
 }) {
   const [result, grade] = useState<Evaluation | null>(null),
     [progress, status] = useState('')
@@ -82,6 +89,7 @@ export default function Homework({
   }
   async function submit() {
     if (!code.trim() || code.length > 20000) return warn('Hãy nhập từ 1 đến 20.000 ký tự mã Python.')
+    match?.busy(true)
     send(true)
     warn('')
     grade(null)
@@ -93,7 +101,9 @@ export default function Homework({
         if (!live.current) return
       }
       status('Đang lưu…')
-      const data = await rpc('submit', { task: task.id, source: code, attempts })
+      const data = match
+        ? await match.submit(code, attempts)
+        : await rpc('submit', { task: task.id, source: code, attempts })
       if (!live.current) return
       if (data.report?.length) {
         grade(data)
@@ -102,6 +112,7 @@ export default function Homework({
     } catch (e: any) {
       warn(e.message)
     } finally {
+      match?.busy(false)
       send(false)
       status('')
     }
@@ -109,11 +120,11 @@ export default function Homework({
   if (result)
     return (
       <div className="school">
-        <button onClick={back}>← Về lớp học</button>
+        <button onClick={back}>{match ? '← Danh sách bài thi' : '← Về lớp học'}</button>
         <article className="mt-4">
           <h2>{task.caption} · Đã nộp</h2>
           <Report tests={task.tests} result={result} />
-          <button onClick={() => grade(null)}>Sửa bài và thử lại</button>
+          {!match?.closed && <button onClick={() => grade(null)}>Sửa bài và thử lại</button>}
         </article>
       </div>
     )
@@ -122,10 +133,10 @@ export default function Homework({
       <button
         disabled={sending}
         onClick={() => {
-          if (code === initial || confirm('Rời bài và bỏ các sửa đổi chưa nộp?')) back()
+          if (match || code === initial || confirm('Rời bài và bỏ các sửa đổi chưa nộp?')) back()
         }}
       >
-        ← Về lớp học
+        {match ? '← Danh sách bài thi' : '← Về lớp học'}
       </button>
       <div className="homework mt-4">
         <article>
@@ -143,8 +154,10 @@ export default function Homework({
             />
           </label>
           <small>
-            Giáo viên xem được mã nguồn và kết quả các test khi nộp bài. Không ghi mật khẩu hoặc thông
-            tin cá nhân. Hãy đọc mã trước khi chạy.
+            {match
+              ? 'Điểm được tính khi máy chủ nhận đủ kết quả test. Hãy nộp sớm.'
+              : 'Giáo viên xem được mã nguồn và kết quả các test khi nộp bài.'}{' '}
+            Không ghi mật khẩu hoặc thông tin cá nhân. Hãy đọc mã trước khi chạy.
           </small>
         </article>
         <article>
@@ -155,7 +168,10 @@ export default function Homework({
             theme="dark"
             height="310px"
             editable={!running && !sending}
-            onChange={set}
+            onChange={(text) => {
+              set(text)
+              match?.draft(text)
+            }}
           />
           <div className="flex flex-wrap gap-2 my-4">
             <button disabled={running || sending} onClick={execute}>
@@ -169,9 +185,9 @@ export default function Homework({
               <Square />
               Dừng
             </button>
-            <button disabled={running || sending} className="gold" onClick={submit}>
+            <button disabled={running || sending || match?.closed} className="gold" onClick={submit}>
               <Send />
-              {sending ? progress : 'Nộp bài'}
+              {match?.closed ? 'Hết giờ' : sending ? progress : 'Nộp bài'}
             </button>
           </div>
           {error && <p role="alert">{error}</p>}Console<pre>{log}</pre>
