@@ -2,7 +2,7 @@
 
 **[Chơi trực tuyến trên GitHub Pages](https://quochung0902.github.io/code-quest/)** · Chơi khách trên máy hoặc đăng nhập để đồng bộ qua Supabase.
 
-Trò chơi học Python bằng tiếng Việt, gồm **10 vùng, 50 màn, 10 Boss**, tối đa 2.500 XP và 150 sao. Học sinh viết Python thật trong trình duyệt, điều khiển robot và sửa chương trình. Tiến trình 15 màn của phiên bản trước vẫn dùng được khi chạy cùng địa chỉ.
+Trò chơi học Python bằng tiếng Việt, gồm **16 vùng, 80 màn, 16 Boss**, tối đa 4.000 XP và 240 sao. Học sinh viết Python thật trong trình duyệt, điều khiển robot và sửa chương trình. Tiến trình 15 màn của phiên bản trước vẫn dùng được khi chạy cùng địa chỉ.
 
 ![Code Quest](public/hero.png)
 
@@ -42,6 +42,22 @@ Mỗi vùng gồm bốn màn luyện tập và một Boss thứ năm.
 
 Từ màn 16, các biến trong phần Dữ liệu có sẵn được thiết lập trước mỗi lần chạy. Hãy sử dụng chúng trực tiếp. Game chạy lại chương trình với dữ liệu khác và báo ví dụ chưa đúng. Màn có đường đi yêu cầu đúng thứ tự hành động.
 
+| 51–55 | Đồi Cối Xay | Nhập môn · biến, phép tính | Vua đồng cỏ |
+| 56–60 | Vịnh San Hô | Cơ bản · rẽ nhánh | Bạch tuộc canh biển |
+| 61–65 | Rừng Nấm Sáng | Vận dụng · lặp và chuỗi | Chúa nấm |
+| 66–70 | Sa Mạc Hoàng Kim | Trung cấp · tần suất | Pharaoh đá |
+| 71–75 | Đài Thiên Văn | Nâng cao · xử lý dãy | Gấu băng |
+| 76–80 | Trạm Ngân Hà | Thử thách · tối ưu thuật toán | Lõi thiên hà |
+
+Màn 1–50 thuộc hành trình chính. Màn 51–80 có lộ trình riêng, truy cập từ **Luyện tập** ngay khi bắt đầu. Giáo viên có thể giao một trong 80 màn. Mỗi vùng gồm bốn bài luyện và một Boss.
+
+## Điểm danh và tạo hình
+
+- Mở **Điểm danh** trên trang chủ. Mỗi ngày theo giờ Việt Nam nhận 5 vàng và 1 pha lê. Sau mỗi 7 lượt nhận thêm 3 pha lê, không cần liên tiếp. Khi đã nhận, dùng nút **Đổi quà** để vào lại trạm.
+- Tự nhận 3 pha lê tại mỗi mốc 1, 5, 10, 20, 30, 40, 50, 60, 70 và 80 màn khác nhau. Tính cả màn cũ và màn giáo viên giao. Thưởng điểm danh độc lập với thưởng hoàn thành bài trong ngày.
+- Đổi pha lê lấy phụ kiện dùng trong game. Mở **Tạo hình nhân vật** để chọn đèn, biểu cảm, kiểu đầu và phụ kiện, rồi lưu. Đổi màu thân robot bằng vàng trong **Cửa hàng**. Chọn biểu tượng hồ sơ cũ sẽ tắt tạo hình cho đến khi lưu lại.
+- training.ts chứa bài luyện và bộ test. Rewards.tsx hiển thị trạm quà và robot. rewards-ui.mjs tạo tài khoản kiểm thử để xác minh đồng bộ giữa hai phiên.
+
 ## Cài đặt
 
 Dùng Node.js 22.12+ và npm. Chạy trong thư mục dự án
@@ -72,7 +88,7 @@ Robot bắt đầu ở đỉnh sân hướng xuống phải. move_forward() ti�
 - Play.tsx chứa CodeMirror, Canvas, hoạt ảnh và chấm bài.
 - public/run.js chạy Pyodide trong Worker mới mỗi lượt. setup.js sao chép runtime. public chứa tranh nền và bản đồ.
 - style.css và vite.config.js cấu hình giao diện và Tailwind.
-- check.mjs kiểm thử 50 màn bằng Chrome đã cài. Giữ máy chủ dev ở cổng 5173, chạy npm test trong cửa sổ khác. regression.mjs kiểm tra mở khóa từ hồ sơ cũ, bản đồ di động và bài chỉ in kết quả mẫu. Để kiểm thử bản dựng bằng PowerShell, chạy npm run preview rồi đặt $env:GAME_URL="http://localhost:4173" trong cửa sổ chạy npm test.
+- check.mjs kiểm thử 80 màn bằng Chrome đã cài. Giữ máy chủ dev ở cổng 5173, chạy npm test trong cửa sổ khác. regression.mjs kiểm tra mở khóa từ hồ sơ cũ, bản đồ di động và bài chỉ in kết quả mẫu. Để kiểm thử bản dựng bằng PowerShell, chạy npm run preview rồi đặt $env:GAME_URL="http://localhost:4173" trong cửa sổ chạy npm test.
 
 ## Triển khai
 
@@ -84,7 +100,7 @@ Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị 
 
 ## Cấu hình máy chủ cho bản sao dự án
 
-- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql và supabase/migrations/20261229135635_python_test_suites.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
+- Tạo Supabase mới, chạy school.sql, quota.sql rồi supabase/migrations/20261229134637_classroom_grading.sql và supabase/migrations/20261229135635_python_test_suites.sql và supabase/migrations/20261230122444_quest_rewards.sql theo thứ tự. Triển khai register.ts thành Edge Function register-player với xác minh JWT bật. Cập nhật config.js với URL và khóa anon công khai dạng JWT của dự án riêng. Không đặt khóa service_role trong trình duyệt hoặc Git. Nếu chưa thay cấu hình, bản sao sẽ dùng máy chủ Code Quest đang hoạt động.
 - Supabase Auth quản lý mật khẩu. Trình duyệt dùng sessionStorage cho phiên đăng nhập. Định danh đăng nhập nội bộ sử dụng miền .invalid. Tạo tối đa 240 lượt đăng ký mỗi giờ trên toàn dự án. Không dùng lại mật khẩu từ dịch vụ khác.
 - Bảng trong schema cq bật RLS và không cho trình duyệt truy cập trực tiếp. Hàm public.codequest dùng auth.uid() để xác định người gọi, phân quyền theo sở hữu và thành viên. Tài khoản giáo viên chỉ quản lý lớp của họ. Chưa có cơ chế xác minh giáo viên, lọc mật khẩu bị rò rỉ hoặc giới hạn tài nguyên theo từng trường.
 - node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.

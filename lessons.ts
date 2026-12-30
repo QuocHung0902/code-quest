@@ -1,3 +1,4 @@
+import { practice } from './training'
 import { advanced } from './advanced'
 export const worlds = [
   'Làng Tân Thủ',
@@ -10,6 +11,12 @@ export const worlds = [
   'Nhà Máy Hàm Số',
   'Mê Cung Thuật Toán',
   'Pháo Đài Bug Virus',
+  'Đồi Cối Xay',
+  'Vịnh San Hô',
+  'Rừng Nấm Sáng',
+  'Sa Mạc Hoàng Kim',
+  'Đài Thiên Văn',
+  'Trạm Ngân Hà',
 ]
 export const topics = [
   'Làm quen với Python',
@@ -22,6 +29,12 @@ export const topics = [
   'Hàm và return',
   'Tìm kiếm và sắp xếp',
   'Debug',
+  'Biến và phép tính',
+  'Rẽ nhánh và so sánh',
+  'Vòng lặp và chuỗi',
+  'Danh sách và tần suất',
+  'Xử lý dãy số',
+  'Tối ưu thuật toán',
 ]
 export const lessons = [
   [
@@ -161,4 +174,5 @@ export const lessons = [
     'FFFRFF',
   ],
   ...advanced,
+  ...practice,
 ]

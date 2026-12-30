@@ -677,7 +677,8 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                       {n}/{room.tasks.length}
                     </summary>
                     <small>
-                      {m.count}/50 màn · Đã nộp {Object.keys(m.results).length}/{room.tasks.length} bài
+                      {m.count}/{lessons.length} màn · Đã nộp {Object.keys(m.results).length}/
+                      {room.tasks.length} bài
                     </small>
                     {room.tasks.map((t) => {
                       const r = m.results[t.id]

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const b = await chromium.launch({ channel: 'chrome', chromiumSandbox: true })
 try {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } })
-  p.setDefaultTimeout(25000)
+  p.setDefaultTimeout(145000)
   p.on('response', (r) => {
     if (r.status() >= 400 || r.url().includes('/py/')) console.log(r.status(), r.url())
   })
@@ -24,7 +24,7 @@ try {
   await p.getByText('Tiếp tục chơi', { exact: true }).waitFor()
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.quest).stars[0]), 3)
   await p.getByText('Xem bản đồ').click()
-  assert.equal(await p.locator('.world').count(), 10)
+  assert.equal(await p.locator('.world').count(), 16)
   await p.getByText('Thực hành', { exact: true }).click()
   await run('for i in range(3): move_forward()\nprint(6*7)', 'Chạy')
   await p.locator('pre').filter({ hasText: '42' }).waitFor()

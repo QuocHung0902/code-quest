@@ -1,3 +1,4 @@
+import { extraCases } from './training'
 import { fixtures } from './advanced'
 import React, { useState, useRef, useEffect } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
@@ -41,12 +42,13 @@ function track(s: string) {
   }
   return { x, y, d, hit }
 }
-function Board({ path, goal, boss, color }: any) {
+function Board({ path, goal, boss, color, portrait }: any) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current!.getContext('2d')!,
       r = track(path),
       g = track(goal)
+    let active = true
     c.clearRect(0, 0, 500, 395)
     function icon(t: string, x: number, y: number, n = 38) {
       c.textAlign = 'center'
@@ -80,18 +82,30 @@ function Board({ path, goal, boss, color }: any) {
             c.fillStyle = col
             c.fill()
           }
-          rect(-15, -29, 30, 30, color)
-          rect(-28, -62, 56, 42, color)
-          rect(-23, -56, 46, 30, '#082050')
-          for (let i of [-12, 6]) rect(i, -47, 6, 13, '#2ffaff')
+          if (portrait) {
+            const sprite = new Image()
+            sprite.onload = () => {
+              if (active) c.drawImage(sprite, u - 42, v - 77, 84, 84)
+            }
+            sprite.src = portrait
+          } else {
+            rect(-15, -29, 30, 30, color)
+            rect(-28, -62, 56, 42, color)
+            rect(-23, -56, 46, 30, '#082050')
+            for (let i of [-12, 6]) rect(i, -47, 6, 13, '#2ffaff')
+          }
           icon(['↘', '↙', '↖', '↗'][r.d], u + 31, v + 9, 29)
         }
       }
-  }, [path, color])
+    return () => {
+      active = false
+    }
+  }, [path, color, portrait])
   return <canvas width="500" height="395" ref={ref} />
 }
-export default function Game({ id, finish, next, color, assignment }: any) {
-  const tests = fixtures[id - 15] ?? []
+export default function Game({ id, finish, next, color, assignment, portrait, milestone }: any) {
+  const tests = (id >= 50 ? extraCases[id - 50] : fixtures[id - 15]) ?? []
+  const [bonus, award] = useState(0)
   const free = id === -1,
     boss = !free && id % 5 === 4
   const [name, task, info, start, target, hint, need, goal = ''] = lessons[id] || [
@@ -196,6 +210,7 @@ export default function Game({ id, finish, next, color, assignment }: any) {
               : '\n' + (wrong || 'Chính xác! ' + info + (submit ? '' : ' Nhấn Nộp bài để nhận sao.'))),
         )
         if (submit && !wrong && !free) {
+          award(milestone)
           win(3 - tips)
           finish(id, 3 - tips, code)
         }
@@ -247,7 +262,7 @@ export default function Game({ id, finish, next, color, assignment }: any) {
         </article>
         <article className="arena">
           <h3>{boss ? '👾 Boss · ' + name : 'Sân robot'}</h3>
-          <Board {...{ path, goal, boss, color }} />
+          <Board {...{ path, goal, boss, color, portrait }} />
           <p>
             move_forward() · tiến một ô<br />
             turn_right() · rẽ phải 90°
@@ -303,13 +318,14 @@ export default function Game({ id, finish, next, color, assignment }: any) {
             {!assignment && id === lessons.length - 1 && <div className="scene trophy" />}
             <h2>
               {id === lessons.length - 1
-                ? 'Đã đánh bại Bug Virus!'
+                ? 'Đã chinh phục Ngân Hà!'
                 : boss
                   ? 'Đã vượt qua Boss!'
                   : 'Hoàn thành!'}
             </h2>
             <h2 className="text-yellow-300">{'★'.repeat(won)}</h2>
             <p>{info}</p>
+            {bonus > 0 && <h3 className="justify-center text-cyan-300">Mốc {bonus} màn · +3 💎</h3>}
             <p>Thưởng lần đầu · 50 XP và 10 vàng</p>
             <button
               onClick={() => {

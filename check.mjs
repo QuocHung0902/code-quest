@@ -1,3 +1,4 @@
+import training from './training-solutions.mjs'
 import solutions from './solutions.mjs'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -37,6 +38,7 @@ try {
     'print(17%5)',
     F + F + F + R + F + F + 'print((3+2)*10)',
     ...solutions,
+    ...training,
   ].entries()) {
     if (i === 1) await p.setViewportSize({ width: 1366, height: 900 })
     await edit(code)
@@ -48,12 +50,12 @@ try {
       throw e
     }
     console.log('Pass', i + 1)
-    if (i < 49) await click('Màn tiếp theo')
+    if (i < 79) await click('Màn tiếp theo')
   }
   await p.locator('.veil button.gold').click()
   await p.reload()
   await p.locator('footer').waitFor()
-  assert.match(await p.locator('footer').innerText(), /2500 XP · 150/)
+  assert.match(await p.locator('footer').innerText(), /4000 XP · 240/)
   await click('Thực hành')
   await edit('while True: pass')
   await click('Chạy')

@@ -1,3 +1,6 @@
+import { Studio, Rewards, bot, milestones, costs, gems } from './Rewards'
+import { tiers } from './training'
+import { Gift } from 'lucide-react'
 import { Account, School, loadPlayer, logout, rpc } from './School'
 import React, { useState, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -76,6 +79,9 @@ function App() {
       const current = await rpc(op, args)
       if (!current) throw Error('Hãy đăng nhập lại.')
       set((prev: any) => ({ ...current, sound: prev.sound }))
+      if (op === 'checkin')
+        notify('Đã điểm danh · ' + current.gold + ' vàng · ' + current.crystals + ' pha lê')
+      if (op === 'redeem') notify('Đã trang bị phụ kiện!')
       retry.current = null
     } catch (e: any) {
       retry.current = () => sync(op, args)
@@ -98,6 +104,24 @@ function App() {
         classes: [],
       },
   )
+  const [notice, notify] = useState('')
+  React.useEffect(() => {
+    if (notice) {
+      const t = setTimeout(() => notify(''), 3500)
+      return () => clearTimeout(t)
+    }
+  }, [notice])
+  function claim() {
+    if (p.checkins?.includes(day(0))) return
+    if (online) void sync('checkin', {})
+    else save({ checkins: [...(p.checkins || []), day(0)], gold: p.gold + 5 })
+  }
+  function redeem(hat: number) {
+    const gear: number[] = p.gear || [0]
+    if (!gear.includes(hat) && gems(p) < costs[hat]) return
+    if (online) void sync('redeem', { hat })
+    else save({ gear: [...new Set([...gear, hat])], hat, look: p.look ?? 0 })
+  }
   function save(change: any) {
     if (online) {
       if (change.sound !== undefined) {
@@ -106,6 +130,11 @@ function App() {
       } else void sync('profile', change)
       return
     }
+    if (change.checkins)
+      notify(
+        'Điểm danh thành công · +5 vàng · +' + (change.checkins.length % 7 === 0 ? 4 : 1) + ' pha lê',
+      )
+    if (change.gear) notify('Đã trang bị phụ kiện!')
     const a = { ...p, ...change }
     localStorage.quest = JSON.stringify(a)
     set(a)
@@ -114,7 +143,15 @@ function App() {
     [zone, select] = useState(-1),
     [id, level] = useState(-1)
   const count = p.stars.filter(Boolean).length,
-    frontier = online ? (p.stars.indexOf(0) === -1 ? lessons.length : p.stars.indexOf(0)) : count,
+    firstMissing = (start: number, end: number) => {
+      for (let i = start; i < end; i++) if (!p.stars[i]) return i
+      return end
+    },
+    frontier = firstMissing(0, 50),
+    training = firstMissing(50, lessons.length),
+    limit = (i: number) => (i >= 50 ? training : frontier),
+    current = frontier === 50 ? training : frontier,
+    portrait = p.look != null ? bot(p.look, p.hat || 0, p.skin) : undefined,
     xp = count * 50,
     stars = p.stars.reduce((a: number, b: number) => a + b, 0)
   function open(i: number) {
@@ -128,32 +165,34 @@ function App() {
     open(i < 0 ? 2 : 6)
   }
   const day = (n: number) =>
-    new Date(Date.now() - 86400000 * n).toLocaleDateString(
-      'sv-SE',
-      online ? { timeZone: 'Asia/Ho_Chi_Minh' } : undefined,
-    )
+    new Date(Date.now() - 86400000 * n).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
+  const [, tick] = useState(0)
+  React.useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 60000)
+    return () => clearInterval(t)
+  }, [])
   let streak = 0
   while (p.days.includes(day(streak))) streak++
   function finish(i: number, n: number, source: string) {
     if (online) {
       void sync('win', { level: i, stars: n, ...(assignment ? { task: assignment, source } : {}) })
     } else {
-      const s = [...p.stars]
+      const s = Array.from({ length: lessons.length }, (_, k) => p.stars[k] || 0)
       s[i] = Math.max(n, s[i] || 0)
       save({
         stars: s,
-        gold: p.gold + (i === count ? 10 : 0) + (!streak ? 5 : 0),
+        gold: p.gold + (!p.stars[i] ? 10 : 0) + (!streak ? 5 : 0),
         days: [...new Set([...p.days, day(0)])],
       })
     }
     if (p.sound) [523, 659, 784].forEach((f, i) => setTimeout(() => sound(f), 150 * i))
   }
-  const first = Math.min(worlds.length - 3, Math.floor(frontier / 5))
+  const first = Math.min(worlds.length - 3, Math.floor(current / 5))
   const cards = (
     <div className="cards">
       {worlds.map((w, i) => {
         if (!page && (i < first || i >= first + 3)) return null
-        const locked = i * 5 > frontier,
+        const locked = i * 5 > limit(i * 5),
           done = p.stars.slice(i * 5, i * 5 + 5).filter(Boolean).length
         return (
           <button
@@ -168,17 +207,23 @@ function App() {
             <div
               className="scene"
               style={
-                i < 3
-                  ? { backgroundPosition: 'center ' + i * 50 + '%' }
-                  : {
-                      backgroundImage: 'url(./atlas.png)',
-                      backgroundSize: '200% 400%',
-                      backgroundPosition:
-                        ((i - 3) % 2) * 100 + '% ' + (Math.floor((i - 3) / 2) * 100) / 3 + '%',
+                i >= 10
+                  ? {
+                      backgroundImage: 'url(./training.png)',
+                      backgroundSize: '200% 300%',
+                      backgroundPosition: (i % 2) * 100 + '% ' + Math.floor((i - 10) / 2) * 50 + '%',
                     }
+                  : i < 3
+                    ? { backgroundPosition: 'center ' + i * 50 + '%' }
+                    : {
+                        backgroundImage: 'url(./atlas.png)',
+                        backgroundSize: '200% 400%',
+                        backgroundPosition:
+                          ((i - 3) % 2) * 100 + '% ' + (Math.floor((i - 3) / 2) * 100) / 3 + '%',
+                      }
               }
             >
-              <span>VÙNG {String(i + 1).padStart(2, '0')}</span>
+              <span>{i >= 10 ? tiers[i - 10] : 'VÙNG ' + String(i + 1).padStart(2, '0')}</span>
               {locked && (
                 <b>
                   <LockKeyhole />
@@ -232,7 +277,7 @@ function App() {
               {p.sound ? <Volume2 /> : <VolumeX />}
             </button>
             <button title="Hồ sơ" className="profile" onClick={() => open(4)}>
-              <b>{avatars[p.avatar]}</b>
+              <b>{portrait ? <img src={portrait} alt="Robot" /> : avatars[p.avatar]}</b>
               <div>
                 {p.name}
                 <small>Cấp {1 + Math.floor(xp / 150)}</small>
@@ -243,7 +288,16 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        {notice && (
+          <div className="rewardtoast" role="status">
+            {notice}
+          </div>
+        )}
         <div className="userbar">
+          <button className="daily" onClick={() => open(8)}>
+            <Gift />
+            {p.checkins?.includes(day(0)) ? 'Đổi quà' : 'Điểm danh'} · 💎 {gems(p)}
+          </button>
           {online ? (
             <>
               <button onClick={() => open(4)}>
@@ -264,6 +318,7 @@ function App() {
             </>
           )}
         </div>
+        {page === 8 && <Rewards {...{ p, today: day(0), claim, redeem, open }} />}
         {page === 7 && !online && <Account ready={ready} />}
         {(pending || loading || message) && (
           <div className="veil sync">
@@ -308,11 +363,17 @@ function App() {
                 CODE <em>QUEST</em>
               </h1>
               <p>Viết từng dòng code – Chinh phục cả thế giới!</p>
-              <button className="gold big" onClick={() => play(Math.min(lessons.length - 1, frontier))}>
+              <button className="gold big" onClick={() => play(Math.min(lessons.length - 1, current))}>
                 <Play fill="currentColor" />
                 {count === lessons.length ? 'Chơi lại Boss' : count ? 'Tiếp tục chơi' : 'Bắt đầu chơi'}
                 <ArrowRight />
               </button>
+            </div>
+            <div className="shortcut">
+              <button onClick={() => play(Math.min(training, 79))}>
+                🚀 Luyện tập · {tiers[Math.min(5, Math.floor((training - 50) / 5))]} <ChevronRight />
+              </button>
+              <button onClick={() => open(4)}>Tạo hình nhân vật</button>
             </div>
             <div className="row">
               <h2>
@@ -332,7 +393,10 @@ function App() {
               <h2>
                 <Map /> Bản đồ thế giới
               </h2>
-              <p>Hoàn thành 5 màn để mở vùng kế tiếp. Bug Virus đang chờ ở cuối mỗi vùng!</p>
+              <p>
+                Hai lộ trình độc lập · 10 vùng phiêu lưu và 6 vùng luyện tập. Vượt Boss thứ năm để mở
+                vùng tiếp theo.
+              </p>
               {cards}
             </>
           ) : (
@@ -342,10 +406,10 @@ function App() {
               {lessons.map(
                 ([name], i) =>
                   Math.floor(i / 5) === zone && (
-                    <button key={i} className="mission" disabled={i > frontier} onClick={() => play(i)}>
+                    <button key={i} className="mission" disabled={i > limit(i)} onClick={() => play(i)}>
                       {i % 5 === 4 ? '👾 BOSS' : (i % 5) + 1} · {name}
                       <span className="ml-auto text-yellow-300">{'★'.repeat(p.stars[i] || 0)}</span>
-                      {i > frontier ? <LockKeyhole /> : <ChevronRight />}
+                      {i > limit(i) ? <LockKeyhole /> : <ChevronRight />}
                     </button>
                   ),
               )}
@@ -357,6 +421,8 @@ function App() {
               key={id}
               id={id}
               color={colors[p.skin]}
+              portrait={portrait}
+              milestone={!p.stars[id] && milestones.includes(count + 1) ? count + 1 : 0}
               finish={finish}
               assignment={assignment}
               next={() => (assignment ? open(5) : id === lessons.length - 1 ? open(1) : play(id + 1))}
@@ -366,6 +432,7 @@ function App() {
         {page === 3 && (
           <>
             <h2>Cửa hàng & kho robot</h2>
+            <button onClick={() => open(8)}>Đổi pha lê lấy phụ kiện</button>
             <p>Hoàn thành màn mới để nhận 10 vàng. Màu đã chọn sẽ hiện trên sân robot.</p>
             <div className="cards">
               {colors.map((color, i) => {
@@ -390,14 +457,15 @@ function App() {
         {page === 4 && (
           <>
             <h2>Hồ sơ người chơi</h2>
+            <Studio {...{ p, save, open }} />
             <div className="cards">
               <article>
                 <h3>{p.name}</h3>
                 {avatars.map((a, i) => (
                   <button
                     key={i}
-                    className={i === p.avatar ? 'active' : ''}
-                    onClick={() => save({ avatar: i })}
+                    className={p.look == null && i === p.avatar ? 'active' : ''}
+                    onClick={() => save({ avatar: i, look: null })}
                   >
                     {a}
                   </button>

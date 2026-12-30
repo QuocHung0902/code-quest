@@ -21,8 +21,8 @@ try {
   )
   await page.reload()
   await page.getByText('Xem bản đồ').click()
-  assert.equal(await page.locator('.world').count(), 10)
-  assert.equal(await page.locator('.world:enabled').count(), 4)
+  assert.equal(await page.locator('.world').count(), 16)
+  assert.equal(await page.locator('.world:enabled').count(), 5)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   await page.locator('.world').nth(3).click()
   assert.equal(await page.locator('.mission:enabled').count(), 1)
@@ -33,7 +33,7 @@ try {
   await page.getByText('Nộp bài').click()
   await page.getByText(/Thử lại với pin=4/).waitFor()
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.quest).stars.length), 15)
-  console.log('OK: saved progress, 10 worlds, mobile map, incorrect sample-only solution')
+  console.log('OK: saved progress, 16 worlds, mobile map, incorrect sample-only solution')
 } finally {
   await browser.close()
 }
