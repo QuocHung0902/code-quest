@@ -1,3 +1,4 @@
+import {cue} from './soundtrack'
 import {Enemy,Duel,Burst} from './Adventure'
 import CodeKeys from './CodeKeys'
 import type { ReactCodeMirrorRef } from '@uiw/react-codemirror'
@@ -169,7 +170,11 @@ export default function Game({ firstClear, initial, onDraft, back, id, finish, n
         const s = actions.slice(0, i).join(''),
           r = track(s),
           g = track(goal)
-        if (r.hit) return stop('Robot gặp cây hoặc ra ngoài sân. Kiểm tra hướng đi.')
+        if (r.hit) {
+          cue('hit')
+          return stop('Robot gặp cây hoặc ra ngoài sân. Kiểm tra hướng đi.')
+        }
+        if(i)cue(s.endsWith('F')?'step':'turn')
         walk(s)
         if (i < actions.length) {
           timer.current = window.setTimeout(() => step(i + 1), 310)
@@ -199,8 +204,9 @@ export default function Game({ firstClear, initial, onDraft, back, id, finish, n
               ? ''
               : '\n' + (wrong || 'Chính xác! ' + info + (submit ? '' : ' Nhấn Nộp bài để nhận sao.'))),
         )
-        if (submit && boss && wrong) block(true)
+        if (submit && boss && wrong) {block(true);cue('shield')}
         if (submit && !wrong && !free) {
+          cue(boss?'boss':'clear')
           reward(firstClear)
           award(milestone)
           win(3 - tips)

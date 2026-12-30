@@ -1,3 +1,4 @@
+import {cue,mix,titles,unlock} from './soundtrack'
 import {Journey,Burst,scenery} from './Adventure'
 import { Studio, Rewards, bot, milestones, costs, gems } from './Rewards'
 import { tiers } from './training'
@@ -32,22 +33,21 @@ const nav = ['Trang chủ', 'Bản đồ', 'Thực hành', 'Cửa hàng', 'Hồ 
 const icons = [House, Map, Terminal, ShoppingBag]
 const colors = ['#ffffff', '#ffbd42', '#ed91ff', '#8affbf']
 const avatars = ['🧑‍🚀', '👩‍💻', '🧑‍🎤', '🥷']
-let ctx: AudioContext
-function sound(f: number) {
-  try {
-    ctx ??= new AudioContext()
-    const o = ctx.createOscillator(),
-      g = ctx.createGain()
-    o.frequency.value = f
-    o.connect(g)
-    g.connect(ctx.destination)
-    g.gain.value = 0.055
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18)
-    o.start()
-    o.stop(ctx.currentTime + 0.2)
-  } catch {}
-}
 function App() {
+  const [audioOpen,panel]=useState(false)
+  const [music,volume]=useState(Number(localStorage.cqMusic??32))
+  const [effects,intensity]=useState(Number(localStorage.cqEffects??65))
+  const controls=React.useRef<HTMLDivElement>(null)
+  React.useEffect(()=>{
+    const outside=(e:PointerEvent)=>{if(!controls.current?.contains(e.target as Node))panel(false)}
+    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')panel(false)}
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('keydown',escape)
+    return ()=>{
+      document.removeEventListener('pointerdown',outside)
+      document.removeEventListener('keydown',escape)
+    }
+  },[])
   const [online, connect] = useState(false),
     [loading, wait] = useState(true),
     [message, warn] = useState('')
@@ -110,6 +110,7 @@ function App() {
   const [notice, notify] = useState('')
   React.useEffect(() => {
     if (notice) {
+      cue('reward')
       const t = setTimeout(() => notify(''), 3500)
       return () => clearTimeout(t)
     }
@@ -149,6 +150,16 @@ function App() {
     [zone, select] = useState(-1),
     [id, level] = useState(-1)
   const draftKey = (assignment || 'quest') + ':' + id
+  const audioZone=page===6?Math.floor(id/5):page===1?zone:-1
+  const bossTrack=page===6&&id%5===4
+  React.useEffect(()=>{
+    mix(audioZone,bossTrack,p.sound,music,effects)
+  },[audioZone,bossTrack,p.sound,music,effects])
+  function toggleAudio(){
+    mix(audioZone,bossTrack,!p.sound,music,effects)
+    unlock()
+    save({sound:!p.sound})
+  }
   const count = p.stars.filter(Boolean).length,
     firstMissing = (start: number, end: number) => {
       for (let i = start; i < end; i++) if (!p.stars[i]) return i
@@ -193,7 +204,6 @@ function App() {
         days: [...new Set([...p.days, day(0)])],
       })
     }
-    if (p.sound) [523, 659, 784].forEach((f, i) => setTimeout(() => sound(f), 150 * i))
   }
   const first = Math.min(worlds.length - 3, Math.floor(current / 5))
   const upcoming = Math.min(lessons.length-1,current)
@@ -247,7 +257,10 @@ function App() {
     </div>
   )
   return (
-    <div className={"screen screen-"+page} onClickCapture={() => p.sound && sound(420)}>
+    <div className={"screen screen-"+page} onClickCapture={e=>{
+      unlock()
+      if((e.target as Element).closest('button')&&!controls.current?.contains(e.target as Node))cue('tap')
+    }}>
       <header>
         <div className="wrap bar">
           <button className="brand" onClick={() => open(0)}>
@@ -272,9 +285,26 @@ function App() {
               <Coins />
               {p.gold}
             </button>
-            <button title="Âm thanh" aria-pressed={p.sound} onClick={() => save({ sound: !p.sound })}>
-              {p.sound ? <Volume2 /> : <VolumeX />}
-            </button>
+            <div className="audioMenu" ref={controls}>
+              <button title="Âm thanh" aria-label="Âm thanh" aria-expanded={audioOpen} onClick={()=>panel(!audioOpen)}>
+                {p.sound&&(music||effects)? <Volume2/>:<VolumeX/>}
+              </button>
+              {audioOpen&&<div className="mixer">
+                <button aria-pressed={p.sound} onClick={toggleAudio}>{p.sound?'Tắt tất cả':'Bật âm thanh'}</button>
+                <h3>Âm thanh</h3>
+                <small>{audioZone<0?'Chọn một vùng để nghe nhạc.':titles[audioZone]+(bossTrack?' · Boss':'')}</small>
+                <label>Nhạc nền <b>{music}%</b>
+                  <input type="range" min="0" max="100" aria-label="Nhạc nền" value={music} onChange={e=>{
+                    volume(+e.target.value);localStorage.cqMusic=e.target.value
+                  }}/>
+                </label>
+                <label>Hiệu ứng <b>{effects}%</b>
+                  <input type="range" min="0" max="100" aria-label="Hiệu ứng" value={effects} onChange={e=>{
+                    intensity(+e.target.value);localStorage.cqEffects=e.target.value
+                  }} onPointerUp={()=>cue('step')}/>
+                </label>
+              </div>}
+            </div>
             <button title="Hồ sơ" className="profile" onClick={() => open(4)}>
               <b>{portrait ? <img src={portrait} alt="Robot" /> : avatars[p.avatar]}</b>
               <div>

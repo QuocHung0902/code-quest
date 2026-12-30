@@ -107,3 +107,12 @@ button.gold:hover:enabled {color:#151034;filter:brightness(1.08)}
  .editorPanel .cm-editor {max-height:46dvh}
  .game article.editorPanel {padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
+.audioMenu {position:relative;display:flex}
+.mixer {position:absolute;right:-42px;top:calc(100% + 12px);z-index:45;width:min(295px,88vw);padding:18px;border:1px solid #43658e;border-radius:18px;background:linear-gradient(140deg,#1b315c,#101936);box-shadow:0 12px 44px #020719bb}
+.mixer button {float:right;padding:7px 10px;font-size:12px;color:#73eeff}
+.mixer h3 {margin:0 0 10px}
+.mixer small {clear:both;padding-top:5px}
+.mixer label {display:block;margin-top:15px;font-size:14px}
+.mixer b {float:right;color:#8fe0ff}
+.mixer input[type=range] {display:block;width:100%;padding:0;height:26px;margin:3px 0;accent-color:#58dfef;cursor:pointer}
+@media(max-width:760px){.mixer {position:fixed;right:4vw;top:60px}}

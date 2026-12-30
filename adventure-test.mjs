@@ -5,6 +5,16 @@ try{
  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true})
  p.setDefaultTimeout(30000)
  p.on('pageerror',console.error)
+ await p.addInitScript(()=>{
+   localStorage.cqMusic='0'
+   window.tones=[]
+   const original=AudioParam.prototype.setValueAtTime
+   AudioParam.prototype.setValueAtTime=function(value,t){
+     if(value>30)window.tones.push(value)
+     return original.call(this,value,t)
+   }
+ })
+ const hasTone=async f=>assert.ok(await p.evaluate(hz=>window.tones.includes(hz),f),'missing effect '+f)
  await p.goto(process.env.GAME_URL||'http://localhost:4173',{waitUntil:'networkidle'})
  const click=name=>p.getByRole('button',{name,exact:true}).first().click()
  await click('Xem bản đồ')
@@ -19,6 +29,7 @@ try{
  await p.locator('.daily').click()
  await click('Điểm danh nhận thưởng')
  await p.locator('.rewardtoast .burst').waitFor()
+ await hasTone(1760)
  await p.evaluate(()=>{const q=JSON.parse(localStorage.quest);q.stars=[3,3,3,3];localStorage.quest=JSON.stringify(q)})
  await p.reload()
  await click('Tiếp tục chơi')
@@ -30,11 +41,13 @@ try{
  }
  await submit('print(1)')
  await p.locator('.guarded').waitFor()
+ await hasTone(1320)
  await p.setViewportSize({width:1366,height:900})
  await submit('move_forward()\nmove_forward()\nturn_right()\nmove_forward()\nprint("OK")')
  await p.locator('.victory .duelFX').waitFor()
  assert.equal(await p.locator('.starWin span').count(),3)
  await p.waitForTimeout(1250)
+ for(const f of [330,720,1700,392])await hasTone(f)
  await p.screenshot({path:'duel-review.jpg'})
  const gold=await p.evaluate(()=>JSON.parse(localStorage.quest).gold)
  await click('Chơi lại')
@@ -45,5 +58,10 @@ try{
  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.quest).gold),gold)
  await click('Màn tiếp theo')
  await p.getByText(/Rừng Biến Số.*Màn 1/).waitFor()
+ await p.evaluate(()=>window.tones=[])
+ await submit('ten="Bot"\nprint(ten)')
+ await p.locator('.victory').waitFor()
+ await hasTone(1046.5)
+ console.log('PASS sound effects with music muted')
  console.log('PASS both routes, touch, check-in, Boss guard and victory, replay, reduced motion, next zone')
 }finally{await browser.close()}
