@@ -1,3 +1,4 @@
+import {Enemy,Duel,Burst} from './Adventure'
 import CodeKeys from './CodeKeys'
 import type { ReactCodeMirrorRef } from '@uiw/react-codemirror'
 import { extraCases } from './training'
@@ -44,13 +45,12 @@ function track(s: string) {
   }
   return { x, y, d, hit }
 }
-function Board({ path, goal, boss, color, portrait }: any) {
+function Board({ path, goal, boss, portrait }: any) {
+  const r=track(path),g=track(goal)
+  const place=(x:number,y:number)=>({left:(222+(x-y)*53)/5+'%',top:(104+(x+y)*28)/3.95+'%'})
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const c = ref.current!.getContext('2d')!,
-      r = track(path),
-      g = track(goal)
-    let active = true
+    const c = ref.current!.getContext('2d')!
     c.clearRect(0, 0, 500, 395)
     function icon(t: string, x: number, y: number, n = 38) {
       c.textAlign = 'center'
@@ -75,38 +75,23 @@ function Board({ path, goal, boss, color, portrait }: any) {
           c.stroke()
         }
         if (x === 1 && y === 2) icon('🌲', u, v, 60)
-        if (x === 4 && y === 3) icon(boss ? '👾' : '🏰', u, v, 54)
-        if (goal && x === g.x && y === g.y) icon('🪙', u, v)
-        if (x === r.x && y === r.y && !r.hit) {
-          function rect(a: number, b: number, w: number, h: number, col: string) {
-            c.beginPath()
-            c.roundRect(u + a, v + b, w, h, 10)
-            c.fillStyle = col
-            c.fill()
-          }
-          if (portrait) {
-            const sprite = new Image()
-            sprite.onload = () => {
-              if (active) c.drawImage(sprite, u - 42, v - 77, 84, 84)
-            }
-            sprite.src = portrait
-          } else {
-            rect(-15, -29, 30, 30, color)
-            rect(-28, -62, 56, 42, color)
-            rect(-23, -56, 46, 30, '#082050')
-            for (let i of [-12, 6]) rect(i, -47, 6, 13, '#2ffaff')
-          }
-          icon(['↘', '↙', '↖', '↗'][r.d], u + 31, v + 9, 29)
-        }
+        if (!boss && x === 4 && y === 3) icon('🏰',u,v,54)
       }
-    return () => {
-      active = false
-    }
-  }, [path, color, portrait])
-  return <canvas width="500" height="395" ref={ref} />
+  }, [boss])
+  return <div className="island">
+    <canvas width="500" height="395" ref={ref}/>
+    {boss&&<div className="foe"><Enemy/></div>}
+    {goal&&<span className="token" style={place(g.x,g.y)}>🪙</span>}
+    <div className="pilot" style={place(r.x,r.y)}>
+      <div key={path} className={path.endsWith('F')?'hop':''}><img src={portrait} alt="Robot"/></div>
+      <b>{['↘','↙','↖','↗'][r.d]}</b>
+    </div>
+  </div>
 }
-export default function Game({ initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
+export default function Game({ firstClear, initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
   const tests = (id >= 50 ? extraCases[id - 50] : fixtures[id - 15]) ?? []
+  const [blocked,block]=useState(false)
+  const [earned, reward]=useState(false)
   const [bonus, award] = useState(0)
   const free = id === -1,
     boss = !free && id % 5 === 4
@@ -140,6 +125,7 @@ export default function Game({ initial, onDraft, back, id, finish, next, color, 
   }
   function execute(submit: boolean) {
     clear()
+    block(false)
     run(true)
     walk('')
     show('Đang tải Python… Lần đầu có thể mất 1–2 phút trên mạng chậm.')
@@ -213,7 +199,9 @@ export default function Game({ initial, onDraft, back, id, finish, next, color, 
               ? ''
               : '\n' + (wrong || 'Chính xác! ' + info + (submit ? '' : ' Nhấn Nộp bài để nhận sao.'))),
         )
+        if (submit && boss && wrong) block(true)
         if (submit && !wrong && !free) {
+          reward(firstClear)
           award(milestone)
           win(3 - tips)
           finish(id, 3 - tips, code)
@@ -281,9 +269,10 @@ export default function Game({ initial, onDraft, back, id, finish, next, color, 
           )}
           {!free && <small>Mỗi gợi ý giảm một sao. Có thể chơi lại.</small>}
         </article>
-        <article className="arena">
+        <article className={boss?'arena bossArena'+(blocked?' guarded':''):'arena'}>
           <h3>{boss ? '👾 Boss · ' + name : 'Sân robot'}</h3>
           <Board {...{ path, goal, boss, color, portrait }} />
+          {boss&&<div className="shieldNote" role="status">{blocked?'Lá chắn đã chặn đòn! Xem kết quả để sửa mã.':'Nộp lời giải đúng để phá lá chắn Boss.'}</div>}
           <p>
             move_forward() · tiến một ô<br />
             turn_right() · rẽ phải 90°
@@ -299,6 +288,7 @@ export default function Game({ initial, onDraft, back, id, finish, next, color, 
               title="Đặt lại"
               onClick={() => {
                 if(code!==start&&!confirm('Đưa mã về mẫu ban đầu?'))return
+                block(false)
                 onDraft(start)
                 stop('Đã đặt lại.')
                 set(start)
@@ -339,8 +329,10 @@ export default function Game({ initial, onDraft, back, id, finish, next, color, 
         </article>
       </div>
       {won > 0 && (
-        <div className="veil">
-          <article className="text-center">
+        <div className="veil victory">
+          <Burst/>
+          <article className="text-center" role="dialog" aria-label="Kết quả màn chơi">
+            {boss&&<Duel portrait={portrait}/>}
             <Trophy className="mx-auto text-yellow-300" />
             {!assignment && id === lessons.length - 1 && <div className="scene trophy" />}
             <h2>
@@ -350,10 +342,10 @@ export default function Game({ initial, onDraft, back, id, finish, next, color, 
                   ? 'Đã vượt qua Boss!'
                   : 'Hoàn thành!'}
             </h2>
-            <h2 className="text-yellow-300">{'★'.repeat(won)}</h2>
+            <h2 className="text-yellow-300 starWin">{Array.from({length:won},(_,i)=><span key={i} style={{animationDelay:((boss ? .85 : 0)+i*.14)+'s'}}>★</span>)}</h2>
             <p>{info}</p>
             {bonus > 0 && <h3 className="justify-center text-cyan-300">Mốc {bonus} màn · +3 💎</h3>}
-            <p>Thưởng lần đầu · 50 XP và 10 vàng</p>
+            {earned?<div className="loot"><b>⚡ +50 XP</b><b>🪙 +10 vàng</b></div>:<p>Đã lưu kết quả chơi lại</p>}
             <button
               onClick={() => {
                 win(0)

@@ -1,3 +1,4 @@
+import {Journey,Burst,scenery} from './Adventure'
 import { Studio, Rewards, bot, milestones, costs, gems } from './Rewards'
 import { tiers } from './training'
 import { Gift, Flame, Rocket, Palette, Zap, Search, CheckCircle2 } from 'lucide-react'
@@ -217,22 +218,7 @@ function App() {
           >
             <div
               className="scene"
-              style={
-                i >= 10
-                  ? {
-                      backgroundImage: 'url(./training.png)',
-                      backgroundSize: '200% 300%',
-                      backgroundPosition: (i % 2) * 100 + '% ' + Math.floor((i - 10) / 2) * 50 + '%',
-                    }
-                  : i < 3
-                    ? { backgroundPosition: 'center ' + i * 50 + '%' }
-                    : {
-                        backgroundImage: 'url(./atlas.png)',
-                        backgroundSize: '200% 400%',
-                        backgroundPosition:
-                          ((i - 3) % 2) * 100 + '% ' + (Math.floor((i - 3) / 2) * 100) / 3 + '%',
-                      }
-              }
+              style={scenery(i)}
             >
               <span>{i >= 10 ? tiers[i - 10] : 'VÙNG ' + String(i + 1).padStart(2, '0')}</span>
               {!locked && <b className="worldState">{done===5?<CheckCircle2/>:<Play fill="currentColor"/>}</b>}
@@ -303,7 +289,7 @@ function App() {
       <main className="wrap">
         {notice && (
           <div className="rewardtoast" role="status">
-            {notice}
+            <Burst/><Gift/> {notice}
           </div>
         )}
         <div className="userbar">
@@ -369,6 +355,7 @@ function App() {
         {page === 0 && (
           <>
             <div className="hero">
+              <div className="sparkSky" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{left:48+(i*31)%49+'%',top:6+(i*17)%86+'%',animationDelay:-i*.31+'s'}}/>)}</div>
               <div className="tag">
                 <span /> HỌC PYTHON QUA TRÒ CHƠI <span />
               </div>
@@ -418,6 +405,11 @@ function App() {
                 <div>{['Tất cả','Phiêu lưu','Luyện tập','Đã mở'].map((name,i)=><button key={i} aria-pressed={route===i} onClick={()=>filter(i)}>{name}</button>)}</div>
                 <label><Search/><input type="search" aria-label="Tìm vùng hoặc bài học" placeholder="Tìm vùng hoặc bài học" value={search} onChange={e=>find(e.target.value)}/></label>
               </div>
+              {!search.trim()&&route!==3&&<>
+                <Journey key={route} route={route} portrait={portrait??bot(0,0,p.skin)} stars={p.stars} limit={limit}
+                  enter={i=>{select(i);window.scrollTo(0,0)}}/>
+                <h3>{route===0?'Tất cả 16 vùng đất':'Danh sách vùng'}</h3>
+              </>}
               {!visible.some(Boolean)&&<article>Không có bài phù hợp. <button onClick={()=>{filter(0);find('')}}>Xóa bộ lọc</button></article>}
               {cards}
             </>
@@ -425,6 +417,7 @@ function App() {
             <>
               <button onClick={() => select(-1)}>← Bản đồ</button>
               <h2>{worlds[zone]}</h2>
+              <div className="zoneBanner" style={scenery(zone)}><img src={portrait??bot(0,0,p.skin)} alt="Robot"/><strong>{topics[zone]}</strong></div>
               {lessons.map(
                 ([name], i) =>
                   Math.floor(i / 5) === zone && (
@@ -446,7 +439,8 @@ function App() {
               back={()=>{if(assignment)open(5);else{open(1);select(Math.floor(id/5))}}}
               id={id}
               color={colors[p.skin]}
-              portrait={portrait}
+              firstClear={!p.stars[id]}
+              portrait={portrait??bot(0,0,p.skin)}
               milestone={!p.stars[id] && milestones.includes(count + 1) ? count + 1 : 0}
               finish={finish}
               assignment={assignment}
