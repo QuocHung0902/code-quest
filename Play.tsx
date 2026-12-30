@@ -1,10 +1,12 @@
+import CodeKeys from './CodeKeys'
+import type { ReactCodeMirrorRef } from '@uiw/react-codemirror'
 import { extraCases } from './training'
 import { fixtures } from './advanced'
 import React, { useState, useRef, useEffect } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { python } from '@codemirror/lang-python'
 import { lessons, worlds } from './lessons'
-import { Bot, Lightbulb, Play, Square, RotateCcw, Trophy } from 'lucide-react'
+import { Bot, Lightbulb, Play, Square, RotateCcw, Trophy, ArrowLeft, Maximize2, Minimize2, Terminal } from 'lucide-react'
 const labels: Record<string, string> = {
   If: 'if hoặc elif',
   Else: 'else',
@@ -103,7 +105,7 @@ function Board({ path, goal, boss, color, portrait }: any) {
   }, [path, color, portrait])
   return <canvas width="500" height="395" ref={ref} />
 }
-export default function Game({ id, finish, next, color, assignment, portrait, milestone }: any) {
+export default function Game({ initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
   const tests = (id >= 50 ? extraCases[id - 50] : fixtures[id - 15]) ?? []
   const [bonus, award] = useState(0)
   const free = id === -1,
@@ -116,7 +118,9 @@ export default function Game({ id, finish, next, color, assignment, portrait, mi
     '',
     'Thử dùng for i in range(3): rồi thụt vào 4 dấu cách và gọi move_forward().',
   ]
-  const [code, set] = useState(start),
+  const [focus, expand] = useState(false)
+  const editor = useRef<ReactCodeMirrorRef>(null)
+  const [code, set] = useState<string>(initial ?? start),
     [log, show] = useState('Sẵn sàng.'),
     [path, walk] = useState(''),
     [tips, tell] = useState(0),
@@ -218,14 +222,31 @@ export default function Game({ id, finish, next, color, assignment, portrait, mi
       step(0)
     }
   }
+  useEffect(()=>{
+    function keys(e:KeyboardEvent){
+      if(e.key==='Escape')expand(false)
+      if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!busy&&!won&&!document.querySelector('.veil')){
+        e.preventDefault()
+        execute(false)
+      }
+    }
+    window.addEventListener('keydown',keys,true)
+    return ()=>window.removeEventListener('keydown',keys,true)
+  })
   return (
-    <>
+    <div className={focus?'workspace focused':'workspace'}>
+      <div className="lessonTitle">
+      <button aria-label={assignment?'Về lớp học':'Về danh sách màn'} onClick={back}><ArrowLeft/></button>
       <h2>
         {free
           ? 'Python'
           : worlds[Math.floor(id / 5)] + '  /  ' + (boss ? 'BOSS' : 'Màn ' + ((id % 5) + 1))}{' '}
         · {name}
       </h2>
+      </div>
+      <div className="jump">
+        {['Đề bài','Sân robot','Viết mã'].map((label,i)=><button key={label} onClick={()=>document.querySelectorAll('.game article')[i]?.scrollIntoView({block:'start'})}>{label}</button>)}
+      </div>
       <div className="game">
         <article>
           <h3>🎯 Nhiệm vụ</h3>
@@ -270,13 +291,15 @@ export default function Game({ id, finish, next, color, assignment, portrait, mi
             turn_left() · rẽ trái 90°
           </p>
         </article>
-        <article>
+        <article className="editorPanel">
           <h3>
-            🐍 main.py{' '}
+            <Terminal/> main.py
+            <button className="ml-auto" title={focus?'Thu nhỏ':'Mở rộng trình soạn thảo'} onClick={()=>expand(!focus)}>{focus?<Minimize2/>:<Maximize2/>}</button>
             <button
-              className="ml-auto"
               title="Đặt lại"
               onClick={() => {
+                if(code!==start&&!confirm('Đưa mã về mẫu ban đầu?'))return
+                onDraft(start)
                 stop('Đã đặt lại.')
                 set(start)
                 walk('')
@@ -285,16 +308,18 @@ export default function Game({ id, finish, next, color, assignment, portrait, mi
               <RotateCcw />
             </button>
           </h3>
+          <CodeKeys editor={editor} disabled={busy}/>
           <CodeMirror
+            ref={editor}
             value={code}
             extensions={extensions}
             theme="dark"
-            height={tests.length ? '315px' : '245px'}
+            height={focus?'48dvh':tests.length ? '315px' : '245px'}
             editable={!busy}
-            onChange={set}
+            onChange={v=>{set(v);onDraft(v)}}
           />
           <div className="flex flex-wrap gap-2 my-4">
-            <button disabled={busy} onClick={() => execute(false)}>
+            <button className="runCode" title="Chạy (Ctrl + Enter)" disabled={busy} onClick={() => execute(false)}>
               <Play />
               Chạy
             </button>
@@ -308,7 +333,9 @@ export default function Game({ id, finish, next, color, assignment, portrait, mi
               </button>
             )}
           </div>
-          Console<pre>{log}</pre>
+          <div className="consoleLabel">Kết quả <small>{busy?'Đang xử lý…':'Ctrl + Enter để chạy'}</small></div>
+          <pre role="status" className={log.includes('Chính xác!')?'correct':''}>{log}</pre>
+          <small>Mã nháp được giữ khi chuyển màn cho đến khi tải lại trang.</small>
         </article>
       </div>
       {won > 0 && (
@@ -341,6 +368,6 @@ export default function Game({ id, finish, next, color, assignment, portrait, mi
           </article>
         </div>
       )}
-    </>
+    </div>
   )
 }

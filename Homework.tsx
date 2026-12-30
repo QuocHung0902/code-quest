@@ -1,3 +1,5 @@
+import CodeKeys from './CodeKeys'
+import type { ReactCodeMirrorRef } from '@uiw/react-codemirror'
 import { Examples, Report, type Attempt, type Evaluation } from './TestCases'
 import React, { useEffect, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
@@ -29,6 +31,7 @@ export default function Homework({
 }) {
   const [result, grade] = useState<Evaluation | null>(null),
     [progress, status] = useState('')
+  const editor = useRef<ReactCodeMirrorRef>(null)
   const [code, set] = useState(initial),
     [stdin, input] = useState(''),
     [log, show] = useState('Sẵn sàng.'),
@@ -163,7 +166,9 @@ export default function Homework({
         </article>
         <article>
           <h3>Python · main.py</h3>
+          <CodeKeys editor={editor} disabled={running||sending}/>
           <CodeMirror
+            ref={editor}
             value={code}
             extensions={extensions}
             theme="dark"

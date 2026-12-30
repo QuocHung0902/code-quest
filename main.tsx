@@ -1,6 +1,6 @@
 import { Studio, Rewards, bot, milestones, costs, gems } from './Rewards'
 import { tiers } from './training'
-import { Gift } from 'lucide-react'
+import { Gift, Flame, Rocket, Palette, Zap, Search, CheckCircle2 } from 'lucide-react'
 import { Account, School, loadPlayer, logout, rpc } from './School'
 import React, { useState, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { lessons, topics, worlds } from './lessons'
 import './style.css'
+import './interface.css'
 const Game = lazy(() => import('./Play'))
 const nav = ['Trang chủ', 'Bản đồ', 'Thực hành', 'Cửa hàng', 'Hồ sơ', 'Giáo viên']
 const icons = [House, Map, Terminal, ShoppingBag]
@@ -55,6 +56,7 @@ function App() {
   function ready(player: any) {
     if (player) {
       set({ ...player, sound: sessionStorage.cqSound !== 'off' })
+      drafts.current = {}
       connect(true)
       open(0)
     }
@@ -139,9 +141,13 @@ function App() {
     localStorage.quest = JSON.stringify(a)
     set(a)
   }
+  const [route, filter] = useState(0)
+  const [search, find] = useState('')
+  const drafts = React.useRef<Record<string,string>>({})
   const [page, go] = useState(0),
     [zone, select] = useState(-1),
     [id, level] = useState(-1)
+  const draftKey = (assignment || 'quest') + ':' + id
   const count = p.stars.filter(Boolean).length,
     firstMissing = (start: number, end: number) => {
       for (let i = start; i < end; i++) if (!p.stars[i]) return i
@@ -156,6 +162,7 @@ function App() {
     stars = p.stars.reduce((a: number, b: number) => a + b, 0)
   function open(i: number) {
     select(-1)
+    if(i!==1 || page!==1){ filter(0); find('') }
     go(i)
     window.scrollTo(0, 0)
   }
@@ -188,10 +195,14 @@ function App() {
     if (p.sound) [523, 659, 784].forEach((f, i) => setTimeout(() => sound(f), 150 * i))
   }
   const first = Math.min(worlds.length - 3, Math.floor(current / 5))
+  const upcoming = Math.min(lessons.length-1,current)
+  const plain = (s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d')
+  const visible = worlds.map((w,i)=> (!route || (route===1?i<10:route===2?i>=10:i*5<=limit(i*5))) &&
+    plain([w,topics[i],...lessons.slice(i*5,i*5+5).map(l=>l[0])].join(' ')).includes(plain(search.trim())))
   const cards = (
     <div className="cards">
       {worlds.map((w, i) => {
-        if (!page && (i < first || i >= first + 3)) return null
+        if (page ? !visible[i] : (i < first || i >= first + 3)) return null
         const locked = i * 5 > limit(i * 5),
           done = p.stars.slice(i * 5, i * 5 + 5).filter(Boolean).length
         return (
@@ -224,6 +235,7 @@ function App() {
               }
             >
               <span>{i >= 10 ? tiers[i - 10] : 'VÙNG ' + String(i + 1).padStart(2, '0')}</span>
+              {!locked && <b className="worldState">{done===5?<CheckCircle2/>:<Play fill="currentColor"/>}</b>}
               {locked && (
                 <b>
                   <LockKeyhole />
@@ -249,7 +261,7 @@ function App() {
     </div>
   )
   return (
-    <div onClickCapture={() => p.sound && sound(420)}>
+    <div className={"screen screen-"+page} onClickCapture={() => p.sound && sound(420)}>
       <header>
         <div className="wrap bar">
           <button className="brand" onClick={() => open(0)}>
@@ -260,6 +272,7 @@ function App() {
             {icons.map((Icon, i) => (
               <button
                 key={i}
+                aria-current={page===i?"page":undefined}
                 className={page === i ? 'active' : ''}
                 onClick={() => (i === 2 ? play(-1) : open(i))}
               >
@@ -273,7 +286,7 @@ function App() {
               <Coins />
               {p.gold}
             </button>
-            <button title="Âm thanh" onClick={() => save({ sound: !p.sound })}>
+            <button title="Âm thanh" aria-pressed={p.sound} onClick={() => save({ sound: !p.sound })}>
               {p.sound ? <Volume2 /> : <VolumeX />}
             </button>
             <button title="Hồ sơ" className="profile" onClick={() => open(4)}>
@@ -357,23 +370,27 @@ function App() {
           <>
             <div className="hero">
               <div className="tag">
-                <span /> ĐẤU TRƯỜNG LẬP TRÌNH <span />
+                <span /> HỌC PYTHON QUA TRÒ CHƠI <span />
               </div>
               <h1>
                 CODE <em>QUEST</em>
               </h1>
-              <p>Viết từng dòng code – Chinh phục cả thế giới!</p>
+              <p>{count===lessons.length?'Bạn đã chinh phục cả 16 vùng đất!':count?worlds[Math.floor(upcoming/5)]+' · '+lessons[upcoming][0]:'Viết lệnh đầu tiên, đưa robot qua 16 vùng đất.'}</p>
               <button className="gold big" onClick={() => play(Math.min(lessons.length - 1, current))}>
                 <Play fill="currentColor" />
                 {count === lessons.length ? 'Chơi lại Boss' : count ? 'Tiếp tục chơi' : 'Bắt đầu chơi'}
                 <ArrowRight />
               </button>
             </div>
-            <div className="shortcut">
-              <button onClick={() => play(Math.min(training, 79))}>
-                🚀 Luyện tập · {tiers[Math.min(5, Math.floor((training - 50) / 5))]} <ChevronRight />
-              </button>
-              <button onClick={() => open(4)}>Tạo hình nhân vật</button>
+            <div className="dashboard">
+              <div className="stats">
+                <div><Compass/><div><small>Tiến độ</small><b>{count}/{lessons.length} màn</b><progress max={lessons.length} value={count}/></div></div>
+                <div><Zap/><div><small>Kinh nghiệm</small><b>{xp} XP</b></div></div>
+                <div><Star/><div><small>Sao đạt được</small><b>{stars}/240</b></div></div>
+                <div><Flame/><div><small>Liên tiếp</small><b>{streak} ngày</b></div></div>
+              </div>
+              <button onClick={()=>play(Math.min(training,79))}><Rocket/><span>Luyện tập<small>{tiers[Math.min(5,Math.floor((training-50)/5))]}</small></span><ChevronRight/></button>
+              <button onClick={()=>open(4)}><Palette/><span>Tạo hình nhân vật<small>Kho robot</small></span><ChevronRight/></button>
             </div>
             <div className="row">
               <h2>
@@ -397,6 +414,11 @@ function App() {
                 Hai lộ trình độc lập · 10 vùng phiêu lưu và 6 vùng luyện tập. Vượt Boss thứ năm để mở
                 vùng tiếp theo.
               </p>
+              <div className="mapTools">
+                <div>{['Tất cả','Phiêu lưu','Luyện tập','Đã mở'].map((name,i)=><button key={i} aria-pressed={route===i} onClick={()=>filter(i)}>{name}</button>)}</div>
+                <label><Search/><input type="search" aria-label="Tìm vùng hoặc bài học" placeholder="Tìm vùng hoặc bài học" value={search} onChange={e=>find(e.target.value)}/></label>
+              </div>
+              {!visible.some(Boolean)&&<article>Không có bài phù hợp. <button onClick={()=>{filter(0);find('')}}>Xóa bộ lọc</button></article>}
               {cards}
             </>
           ) : (
@@ -418,7 +440,10 @@ function App() {
         {(page === 2 || page === 6) && (
           <Suspense fallback="Đang mở trình soạn thảo…">
             <Game
-              key={id}
+              key={draftKey}
+              initial={drafts.current[draftKey]}
+              onDraft={(code:string)=>{drafts.current[draftKey]=code}}
+              back={()=>{if(assignment)open(5);else{open(1);select(Math.floor(id/5))}}}
               id={id}
               color={colors[p.skin]}
               portrait={portrait}

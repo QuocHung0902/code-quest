@@ -1,0 +1,109 @@
+/* Shared controls and reading rhythm */
+:root { color-scheme:dark; --mint:#59eacf; --ice:#73dcff }
+body { background:radial-gradient(ellipse at 50% 0,#1a2759,transparent 68%),#080f24 }
+:focus-visible { outline:3px solid #8ef6ff; outline-offset:4px }
+small {color:#b2c4e4}
+button:active:enabled {transform:translateY(1px)}
+button:disabled {opacity:.64}
+button.gold:hover:enabled {color:#151034;filter:brightness(1.08)}
+.userbar button {border:1px solid #ffffff14}
+.hero {box-shadow:inset 0 1px #ffffff24,0 18px 48px #02082042}
+.hero p {max-width:49%;line-height:1.55}
+.dashboard {display:grid;grid-template-columns:3fr 1fr 1.08fr;gap:14px;margin-top:18px}
+.stats,.dashboard button {border:1px solid #334673;border-radius:18px;background:linear-gradient(125deg,#1a2b55,#111c3c)}
+.stats {display:grid;grid-template-columns:repeat(4,1fr);padding:19px 0}
+.stats>div,.dashboard button {display:flex;align-items:center;gap:12px;padding-inline:16px}
+.stats>div+div {border-left:1px solid #34436a}
+.stats b {font-size:17px}
+.stats small,.dashboard small {font-size:12px}
+.stats svg,.dashboard button svg:first-child {width:26px;height:26px;color:var(--ice)}
+.stats>div:nth-child(2) svg {color:#ad98ff}
+.stats>div:nth-child(3) svg {color:#ffd46a}
+.stats>div:nth-child(4) svg {color:#ff9065}
+.stats svg {fill:currentColor;fill-opacity:.22}
+.stats progress {display:block;height:4px}
+.dashboard button {text-align:left;justify-content:flex-start;font-size:14px;background:linear-gradient(110deg,#113959,#15274c);border-color:#265b83}
+.dashboard button:last-child {background:linear-gradient(110deg,#332862,#1c2352);border-color:#514684}
+.dashboard button:last-child svg:first-child {color:#ceaeff}
+.dashboard button svg:last-child {margin-left:auto;width:16px}
+.worldState {color:var(--mint)!important}
+.worldState svg {width:16px}
+.mapTools,.mapTools>div,.mapTools label,.lessonTitle,.consoleLabel {display:flex;align-items:center;gap:8px}
+.mapTools {margin-bottom:20px;justify-content:space-between;flex-wrap:wrap}
+.mapTools button {font-size:14px}
+.mapTools [aria-pressed=true],.runCode {background:#144955;color:#94ffec;box-shadow:inset 0 0 0 1px #287d83}
+.mapTools label {background:#09152e;padding:0 15px;color:var(--ice);border-radius:12px;border:1px solid #344f77}
+.mapTools input {margin:0;background:transparent;padding:10px 4px;width:100%}
+.lessonTitle {margin:0 0 18px;gap:14px}
+.lessonTitle h2 {margin:0;font-size:clamp(18px,2vw,24px)}
+.game article {padding:20px}
+.game article:first-child p {line-height:1.8;color:#dee9ff}
+.game article h3 svg {color:var(--ice)}
+.editorPanel h3 button {padding:8px}
+.editorPanel .cm-editor,.homework .cm-editor {border:1px solid #3a507a;border-radius:12px;overflow:hidden}
+.cm-editor .cm-scroller {font:15px/1.65 Consolas,monospace}
+.cm-editor .cm-content {padding-block:12px}
+.editorPanel pre {min-height:74px;border:1px solid #263758;margin:8px 0}
+.consoleLabel {justify-content:space-between;font-weight:bold}
+.editorPanel pre.correct {border-color:#286b68;background:#092b33;color:#9dffda}
+.jump {display:none}
+.focused .game {grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.focused .editorPanel {grid-column:2;grid-row:1/3}
+.focused .game article:first-child {grid-column:1}
+.focused .game .arena {grid-column:1}
+.school .assignment,.school .grading {border-radius:14px}
+.school .scoreboard th {background:#1e3057;color:#cbdcff;white-space:nowrap}
+.school .scoreboard tbody tr:hover {background:#233965}
+.school .scoreboard tbody tr:first-child td:first-child {color:#ffdb7b;font-weight:bold}
+@media(max-width:1150px){
+ .dashboard {grid-template-columns:1fr 1fr}
+ .stats {grid-column:1/-1}
+ .stats>div {justify-content:center}
+}
+@media(max-width:760px){
+ .hero {min-height:390px}
+ .hero p {max-width:94%;text-align:center;font-size:13px;margin:6px 0 14px}
+ .tag {font-size:9px}
+ .dashboard {gap:9px;margin-top:12px}
+ .stats {padding:12px 0;border-radius:14px}
+ .stats>div {flex-direction:column;padding:0;gap:3px;text-align:center}
+ .stats svg,.dashboard button svg:first-child {width:20px;height:20px}
+ .stats small,.dashboard small {font-size:10px}
+ .stats b {font-size:13px}
+ .dashboard button {gap:8px;font-size:12px;padding:10px;border-radius:14px}
+ .dashboard button svg:last-child {display:none}
+ .mapTools>div,.mapTools label {width:100%}
+ .mapTools>div {gap:5px}
+ .mapTools button {padding:11px 4px;font-size:12px;flex:1 0 auto}
+ .jump {display:flex;position:sticky;top:0;padding:8px 0;gap:6px;background:#0c1534;z-index:6}
+ .jump button {flex:1;font-size:13px;padding:11px 6px}
+ .game article {scroll-margin-top:64px;padding:14px}
+ .workspace.focused .game {display:block}
+ .workspace.focused .game article:not(.editorPanel),.workspace.focused .jump {display:none}
+ .workspace.focused .editorPanel {position:fixed;inset:0;overflow:auto;z-index:9;border-radius:0}
+ .editorPanel .flex button {flex:auto;padding:12px 8px}
+ .consoleLabel small {display:none}
+ .lessonTitle {margin-bottom:6px}
+ .game .arena canvas {max-width:410px;margin:auto}
+ .screen-6 .userbar,.screen-2 .userbar {display:none}
+ .row h2 {font-size:16px}
+}
+@media(max-width:370px){
+ .stats small {font-size:9px}
+ .dashboard button {font-size:11px;padding:8px;gap:5px}
+ .mapTools button {font-size:11px}
+ .row .link {font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+.codeKeys {display:none}
+@media(max-width:760px), (pointer:coarse){
+  .codeKeys {display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0}
+  .codeKeys button {font: bold 15px monospace;color:#a5eaff;padding:10px 0;border-radius:8px}
+}
+@media(max-width:760px){
+ body:has(.focused){overflow:hidden}
+ .editorPanel .cm-editor {max-height:46dvh}
+ .game article.editorPanel {padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}

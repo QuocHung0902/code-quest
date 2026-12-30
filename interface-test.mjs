@@ -1,0 +1,37 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true})
+try{
+  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true})
+  p.setDefaultTimeout(12000)
+  const click=name=>p.getByRole('button',{name,exact:true}).first().click()
+  await p.goto(process.env.GAME_URL||'http://localhost:4173',{waitUntil:'networkidle'})
+  for(const width of [320,390,768,1024,1180,1440,390]){
+    await p.setViewportSize({width,height:844})
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+  }
+  await click('Xem bản đồ')
+  await click('Đã mở')
+  assert.equal(await p.locator('.world').count(),2)
+  await click('Tất cả')
+  await p.getByRole('searchbox').fill('lang tan thu')
+  assert.equal(await p.locator('.world').count(),1)
+  await p.locator('.world').click()
+  await p.locator('.mission').first().click()
+  await click('Viết mã')
+  const cm=p.locator('.cm-content')
+  await cm.click()
+  await p.keyboard.press('Control+a')
+  await p.keyboard.insertText('print')
+  await click('()')
+  await p.keyboard.insertText('42')
+  await click('Mở rộng trình soạn thảo')
+  await p.keyboard.press('Control+Enter')
+  await p.locator('.editorPanel pre').filter({hasText:'42'}).waitFor({timeout:90000})
+  await click('Thu nhỏ')
+  await click('Về danh sách màn')
+  await p.locator('.mission').first().click()
+  await cm.waitFor()
+  assert.equal(await cm.innerText(),'print(42)')
+  console.log('PASS responsive home, map, syntax keys, focus, run shortcut, draft')
+}finally{await browser.close()}
