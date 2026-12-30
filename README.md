@@ -121,3 +121,9 @@ Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị 
 - Bảng trong schema cq bật RLS và không cho trình duyệt truy cập trực tiếp. Hàm public.codequest dùng auth.uid() để xác định người gọi, phân quyền theo sở hữu và thành viên. Tài khoản giáo viên chỉ quản lý lớp của họ. Chưa có cơ chế xác minh giáo viên, lọc mật khẩu bị rò rỉ hoặc giới hạn tài nguyên theo từng trường.
 - node school-test.mjs chạy PostgreSQL cục bộ với bốn người dùng thử. contest-ui.mjs, online-test.mjs và school-ui.mjs tạo tài khoản thật để kiểm thử tích hợp, chỉ chạy trên dự án thử riêng. GAME_URL cho school-ui.mjs mặc định là http://localhost:4173.
 - Không nhập dữ liệu riêng tư vào bài tập. Worker không được truyền hồ sơ. Chưa có giới hạn cứng bộ nhớ hoặc môi trường cách ly tuyệt đối cho mã Python độc hại.
+
+## Giọng nói tiếng Việt
+
+Mở biểu tượng loa để điều chỉnh giọng nói hoặc tắt tự đọc. Các nút nghe lại gợi ý đã mở không thay đổi số sao. Trình duyệt tải từng tệp MP3 trong public/voice khi phát. Khi sửa nhiệm vụ hoặc gợi ý, cần cập nhật tệp task hoặc hint tương ứng theo chỉ số màn bắt đầu từ 0.
+
+Lời thoại tổng hợp bằng Piper với [vi_VN-vais1000-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium). Dữ liệu [VAIS-1000 Vietnamese Speech Synthesis Corpus](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus) của VAIS theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Đã điều chỉnh cách đọc từ khóa, cao độ và nhịp, thêm hiệu ứng vang cho Boss và nén MP3.

@@ -36,6 +36,8 @@ const avatars = ['🧑‍🚀', '👩‍💻', '🧑‍🎤', '🥷']
 function App() {
   const [audioOpen,panel]=useState(false)
   const [music,volume]=useState(Number(localStorage.cqMusic??32))
+  const [speech,voiceLevel]=useState(Number(localStorage.cqVoice??80))
+  const [automatic,autoplay]=useState(localStorage.cqAutoVoice!=='off')
   const [effects,intensity]=useState(Number(localStorage.cqEffects??65))
   const controls=React.useRef<HTMLDivElement>(null)
   React.useEffect(()=>{
@@ -287,7 +289,7 @@ function App() {
             </button>
             <div className="audioMenu" ref={controls}>
               <button title="Âm thanh" aria-label="Âm thanh" aria-expanded={audioOpen} onClick={()=>panel(!audioOpen)}>
-                {p.sound&&(music||effects)? <Volume2/>:<VolumeX/>}
+                {p.sound&&(music||effects||speech)? <Volume2/>:<VolumeX/>}
               </button>
               {audioOpen&&<div className="mixer">
                 <button aria-pressed={p.sound} onClick={toggleAudio}>{p.sound?'Tắt tất cả':'Bật âm thanh'}</button>
@@ -303,6 +305,14 @@ function App() {
                     intensity(+e.target.value);localStorage.cqEffects=e.target.value
                   }} onPointerUp={()=>cue('step')}/>
                 </label>
+                <label>Giọng nói <b>{speech}%</b>
+                  <input type="range" min="0" max="100" aria-label="Giọng nói" value={speech} onChange={e=>{
+                    voiceLevel(+e.target.value);localStorage.cqVoice=e.target.value
+                  }}/>
+                </label>
+                <label className="autoVoice"><input type="checkbox" checked={automatic} onChange={e=>{
+                  autoplay(e.target.checked);localStorage.cqAutoVoice=e.target.checked?'on':'off'
+                }}/>Tự đọc lời thoại</label>
               </div>}
             </div>
             <button title="Hồ sơ" className="profile" onClick={() => open(4)}>
@@ -464,6 +474,8 @@ function App() {
           <Suspense fallback="Đang mở trình soạn thảo…">
             <Game
               key={draftKey}
+              speech={p.sound?speech:0}
+              automatic={automatic}
               initial={drafts.current[draftKey]}
               onDraft={(code:string)=>{drafts.current[draftKey]=code}}
               back={()=>{if(assignment)open(5);else{open(1);select(Math.floor(id/5))}}}

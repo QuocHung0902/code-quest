@@ -76,7 +76,7 @@ function refresh(reset=false){
     effects.gain.value=0
     effects.connect(compressor)
   }
-  level(music,enabled?bg*.64:0)
+  level(music,enabled?bg*(speaking ? .16 : .64):0)
   level(effects,enabled?fx*.8:0)
   const play=enabled&&bg>0&&index>=0&&!document.hidden
   if(track&&(reset||!play)){
@@ -154,4 +154,10 @@ export function cue(kind:Cue){
     play(delay+i*.115,f*2,.19,.055)
   })
   if(kind==='boss')play(1.36,392,.85,.2,392,'triangle')
+}
+
+let speaking=false
+export function narrationVolume(active:boolean){
+  speaking=active
+  if(ctx)level(music,enabled?bg*(active ? .16 : .64):0)
 }

@@ -116,3 +116,15 @@ button.gold:hover:enabled {color:#151034;filter:brightness(1.08)}
 .mixer b {float:right;color:#8fe0ff}
 .mixer input[type=range] {display:block;width:100%;padding:0;height:26px;margin:3px 0;accent-color:#58dfef;cursor:pointer}
 @media(max-width:760px){.mixer {position:fixed;right:4vw;top:60px}}
+.mixer{max-height:75dvh;overflow:auto}
+.mixer .autoVoice {display:flex;align-items:center;gap:10px}
+.autoVoice input{width:18px;height:18px;margin:0;accent-color:#55ebda}
+.talk {padding:12px 14px;margin:12px 0;font-size:14px;color:#dbfafe;background:#0e334b;border-radius:4px 15px 15px 15px;border-left:3px solid #70e9ec}
+.talk.villain {background:#3c214a;color:#ffe1f6;border-color:#fb95e4}
+.listen {font-size:13px;padding:8px 10px;margin:4px 5px 10px 0;gap:6px;background:#16415d;color:#a4faff}
+.listen svg {width:16px;height:16px}
+.talk .listen{margin:6px 0 0;background:#0a123568}
+.villain .listen{color:#ffcdf4}
+.listen[aria-pressed=true]{background:#ffdc8a;color:#152039}
+.victory article{max-height:94dvh;overflow:auto}
+
