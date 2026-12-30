@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Plus, Trash2, CheckCircle2, XCircle } from 'lucide-react'
-export type Example = { input: string; expected: string }
+export type Example = { input: string; expected: string; hidden?: boolean }
 export type Attempt = { output: string; error: string }
 export type Evaluation = { auto_score: number; report: (Attempt & { passed: boolean })[] }
 export function Editor() {
@@ -10,13 +10,14 @@ export function Editor() {
       <h3>Bộ test · {ids.length}/10</h3>
       <small>
         {ids.length
-          ? 'Chấm tự động theo số test đúng, chia đều 10 điểm. Học sinh thấy cả đầu vào và đầu ra mẫu.'
+          ? 'Chấm tự động theo số test đúng, chia đều 10 điểm. Test ẩn chỉ báo đúng hoặc sai cho học sinh.'
           : 'Chưa có test. Giáo viên sẽ chấm thủ công.'}
       </small>
       {ids.map((id, i) => (
         <div className="testbox" key={id}>
           <div className="flex items-center justify-between">
             <b>Test {i + 1}</b>
+            <label style={{display:'flex',alignItems:'center',gap:6}}><input style={{width:'auto'}} type="checkbox" name={'hidden'+i}/>Test ẩn</label>
             <button
               type="button"
               aria-label={'Xóa test ' + (i + 1)}
@@ -61,7 +62,7 @@ export function Editor() {
       {ids.length > 0 && (
         <small>
           Ô trống nghĩa là không có dữ liệu. So sánh từng dòng, phân biệt hoa thường và bỏ khoảng trắng ở
-          cuối toàn bộ kết quả. Tối đa 3 giây chạy mỗi test.
+          cuối toàn bộ kết quả. Máy chủ chạy Python cơ bản với giới hạn tính toán và bộ nhớ.
         </small>
       )}
     </div>
@@ -71,10 +72,10 @@ export function Examples({ tests, fill }: { tests: Example[]; fill?: (text: stri
   if (!tests?.length) return null
   return (
     <details className="tests">
-      <summary>{tests.length} test công khai · Chấm tự động</summary>
-      {tests.map((test, i) => (
+      <summary>{tests.filter(t=>!t.hidden).length} công khai · {tests.filter(t=>t.hidden).length} test ẩn · Chấm trên máy chủ</summary>
+      {tests.map((test, i) => test.hidden && test.input===undefined ? <div key={i} className="testbox">Test {i+1} · Ẩn</div> : (
         <div className="testbox" key={i}>
-          <b>Test {i + 1}</b>
+          <b>Test {i + 1}{test.hidden?' · Ẩn':''}</b>
           <small>Đầu vào</small>
           <pre>{test.input || '(trống)'}</pre>
           <small>Đầu ra mong đợi</small>
@@ -97,7 +98,7 @@ export function Report({ tests, result }: { tests: Example[]; result: Evaluation
       <p>
         Đạt {result.report.filter((x) => x.passed).length}/{tests.length} test
       </p>
-      {result.report.map((a, i) => (
+      {result.report.map((a, i) => tests[i]?.hidden ? <details key={i} className={a.passed?'pass':'fail'}><summary>Test {i+1} · Ẩn · {a.passed?'Đúng':'Chưa đạt'}</summary>Chỉ hiển thị kết quả kiểm tra.</details> : (
         <details key={i} open={!a.passed} className={a.passed ? 'pass' : 'fail'}>
           <summary>
             {a.passed ? <CheckCircle2 /> : <XCircle />} Test {i + 1} ·{' '}

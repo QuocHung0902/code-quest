@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { Timer, Radio, Trophy, ChevronRight, Users, RefreshCw } from 'lucide-react'
 import { db, type Task, date } from './School'
-import Homework from './Homework'
+import Homework, {judge} from './Homework'
 import { bank } from './contest-bank'
-import type { Attempt, Evaluation } from './TestCases'
+import type { Evaluation } from './TestCases'
 
 type Match = {
   id: string
@@ -16,6 +16,7 @@ type Row = {
   name: string
   me: boolean
   total: number
+  signals?: {away:number;paste:number;last:string|null}
   rank: number
   seconds: number | null
   scores: Record<number, number>
@@ -164,17 +165,35 @@ export default function Arena({
     const fields = new FormData(e.currentTarget)
     const problems = choices.map((id) => {
       const { caption, instructions, starter, tests } = available.find((t) => t.id === id)!
-      return { caption, instructions, starter, tests }
+      const extra = fields.getAll('in-'+id).map((input,i)=>({input,expected:fields.getAll('out-'+id)[i],hidden:true}))
+      return { caption, instructions, starter, tests:[...tests,...extra] }
     })
     void act('create', { title: fields.get('title'), minutes: Number(fields.get('minutes')), problems })
   }
-  async function submit(source: string, attempts: Attempt[]): Promise<Evaluation> {
-    const report = await api('submit', { index, source, attempts })
+  async function submit(source: string): Promise<Evaluation> {
+    const report = await judge({room:room.id,game,index,source})
     broadcast()
     return report
   }
   const left = Math.max(0, Math.ceil((deadline.current - tick) / 1000))
   const state = view?.ends ? (left === 0 ? 'done' : 'live') : 'waiting'
+  const monitor = !teacher && view?.joined && state==='live'
+  useEffect(()=>{
+    if(!monitor)return
+    function record(kind:string){
+      void api('signal',{kind}).then(broadcast).catch(()=>network(true))
+    }
+    function visibility(){if(document.hidden) record('away')}
+    function paste(event:ClipboardEvent){
+      if(event.target instanceof Element && event.target.closest('.cm-content'))record('paste')
+    }
+    document.addEventListener('visibilitychange',visibility)
+    document.addEventListener('paste',paste,true)
+    return ()=>{
+      document.removeEventListener('visibilitychange',visibility)
+      document.removeEventListener('paste',paste,true)
+    }
+  },[monitor,game])
   const me = view?.board.find((r) => r.me)
   const playing = view?.problems?.[index]
   return (
@@ -248,13 +267,14 @@ export default function Arena({
                     </button>
                   ))}
                 </div>
-                <small>Để thêm đề riêng, giao bài tự tạo có test cho lớp trước khi mở phòng thi.</small>
+                <small>Mở từng đề đã chọn để thêm test ẩn riêng cho phòng thi. Test mẫu trong ngân hàng vẫn công khai.</small>
                 {choices.map((id) => {
                   const t = available.find((p) => p.id === id)!
                   return (
                     <details key={id}>
                       <summary>{t.caption}</summary>
                       <p>{t.instructions}</p>
+                      <PrivateTests id={id} limit={10-t.tests.length}/>
                     </details>
                   )
                 })}
@@ -320,6 +340,7 @@ export default function Arena({
               </button>
             )}
           </article>
+          <small>{teacher?'Các tín hiệu chỉ để đối chiếu, không tự động trừ điểm.':'Khi thi, giáo viên thấy số lần bạn ẩn trang thi và dán vào ô mã. Hệ thống không lưu nội dung clipboard riêng hay tự trừ điểm.'}</small>
           {state === 'waiting' && (
             <p>
               {teacher
@@ -377,7 +398,7 @@ export default function Arena({
                         <th key={i}>Bài {i + 1}</th>
                       ))}
                       <th>Tổng</th>
-                      <th>Thời gian</th>
+                      <th>Thời gian</th>{teacher&&<th>Ẩn trang · Dán mã</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -395,6 +416,7 @@ export default function Arena({
                           <b>{r.total}</b>
                         </td>
                         <td>{r.seconds === null ? '–' : fmt(r.seconds)}</td>
+                        {teacher && <td className={r.signals?.last?'text-orange-300':''}>{r.signals?.away??0} · {r.signals?.paste??0}{r.signals?.last && <small>Gần nhất {date(r.signals.last)}</small>}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -407,4 +429,18 @@ export default function Arena({
       )}
     </div>
   )
+}
+
+function PrivateTests({id,limit}:{id:string;limit:number}){
+  const [rows,setRows]=useState<number[]>([])
+  return <div className="tests">
+    {rows.map((k,i)=><div className="testbox" key={k}>
+      <div className="testgrid">
+        <label>Đầu vào ẩn {i+1}<textarea name={'in-'+id} maxLength={4000} rows={2}/></label>
+        <label>Đầu ra mong đợi<textarea name={'out-'+id} maxLength={5000} rows={2}/></label>
+      </div>
+      <button type="button" onClick={()=>setRows(rows.filter(x=>x!==k))}>Xóa test ẩn</button>
+    </div>)}
+    {rows.length<limit ? <button type="button" onClick={()=>setRows([...rows,Math.max(0,...rows)+1])}>Thêm test ẩn · {rows.length}/{limit}</button>:<small>Đã đủ 10 test.</small>}
+  </div>
 }

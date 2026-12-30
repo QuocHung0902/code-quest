@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const db = new PGlite()
 const people = Array.from({ length: 4 }, () => crypto.randomUUID())
-await db.exec(`create schema auth; create role authenticated; create role anon;
+await db.exec(`create schema auth; create role authenticated; create role anon; create role service_role;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
 insert into auth.users values ${people.map((p) => "('" + p + "')").join(',')};`)
@@ -12,6 +12,7 @@ await db.exec(readFileSync('supabase/migrations/20261229134637_classroom_grading
 await db.exec(readFileSync('supabase/migrations/20261229135635_python_test_suites.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261230122444_quest_rewards.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261230124525_live_competitions.sql', 'utf8'))
+await db.exec(readFileSync('supabase/migrations/20261230125407_server_judge.sql', 'utf8'))
 await db.exec('set role anon')
 await assert.rejects(db.query("select public.codequest('load')"), /permission denied/)
 await db.exec('set role authenticated')
@@ -42,7 +43,7 @@ const spec = {
   title: 'Python',
   minutes: 5,
   problems: [
-    { caption: 'X', instructions: 'Test', starter: '', tests: [{ input: '2', expected: '4' }] },
+    { caption: 'X', instructions: 'Test', starter: '', tests: [{ input: '2', expected: '4',hidden:true }] },
   ],
 }
 await assert.rejects(duel(2, 'create', spec), /denied/)
@@ -56,9 +57,15 @@ await assert.rejects(duel(2, 'submit', entry), /closed/)
 await duel(0, 'start', { game })
 await assert.rejects(duel(3, 'submit', entry), /denied/)
 await duel(3, 'join', { game })
-assert.equal((await duel(2, 'submit', entry)).auto_score, 10)
-await duel(2, 'submit', { ...entry, attempts: [{ output: '0', error: '' }] })
+await assert.rejects(duel(2,'submit',entry),/judge_required/)
+assert.deepEqual((await duel(2,'state',{game})).problems[0].tests,[{hidden:true}])
+await duel(2,'signal',{game,kind:'away'})
+assert.equal((await duel(0,'state',{game})).board.find(r=>r.name==='User2').signals.away,1)
+await duel(2,'state',{game})
+assert.equal((await trusted(entry.attempts,{...entry,room})).auto_score,10)
+await trusted([{output:'0',error:''}],{...entry,room})
 const board = (await duel(3, 'state', { game })).board
+assert.equal(board[0].signals,null)
 assert.equal(board[0].total, 10)
 assert.equal(board[1].rank, 2)
 assert.equal(board[1].me, true)
@@ -106,24 +113,36 @@ await rpc(0, 'unassign', { room, task })
 const tests = ['4', '0', '6'].map((expected) => ({ input: '2', expected }))
 const custom = { room, caption: 'Triple', instructions: 'Example', tests }
 await assert.rejects(rpc(0, 'custom', { ...custom, tests: Array(11).fill(tests[0]) }), /bad_tests/)
+tests[0].hidden=true
 await rpc(0, 'custom', custom)
 const auto = (await rpc(2, 'rooms'))[0].tasks.find((t) => t.caption === 'Triple').id
 const send = { task: auto, source: 'print(4)', grade: 10 }
-await assert.rejects(rpc(2, 'submit', send), /bad_tests/)
+await assert.rejects(rpc(2, 'submit', send), /judge_required/)
 const attempts = ['4\n', '0', '6'].map((output) => ({ output, error: '' }))
 attempts[2].error = 'timeout'
-const result = await rpc(2, 'submit', { ...send, attempts })
+assert.deepEqual((await rpc(2,'rooms'))[0].tasks.find(t=>t.id===auto).tests[0],{hidden:true})
+await assert.rejects(rpc(2,'submit',{...send,attempts}),/judge_required/)
+await assert.rejects(db.query("select public.judge_submission(null,'{}')"),/permission denied/)
+async function trusted(list,payload=send){
+ await db.query("select set_config('test.uid',$1,false)",[people[2]])
+ await db.exec('set role service_role')
+ try{return (await db.query('select public.judge_submission($1,$2,$3) as r',[people[2],JSON.stringify(payload),list && JSON.stringify(list)])).rows[0].r}
+ finally{await db.exec('set role authenticated')}
+}
+assert.equal((await trusted(null)).length,3)
+const result = await trusted(attempts)
+assert.deepEqual(result.report[0],{hidden:true,passed:true})
 assert.equal(result.auto_score, 6.67)
 assert.deepEqual(
   result.report.map((t) => t.passed),
   [true, true, false],
 )
 attempts[2].error = ''
-assert.equal((await rpc(2, 'submit', { ...send, attempts })).auto_score, 10)
+assert.equal((await trusted(attempts)).auto_score, 10)
 const review = await rpc(0, 'read_code', { task: auto, student })
 assert.equal(review.report[2].passed, true)
 await rpc(0, 'grade', { task: auto, student, submitted: review.submitted, grade: 9 })
-await assert.rejects(rpc(2, 'submit', { ...send, attempts }), /graded/)
+await assert.rejects(trusted(attempts), /graded/)
 await rpc(0, 'unassign', { room, task: auto })
 await rpc(0, 'rotate', { room })
 await rpc(0, 'remove', { room, student: people[2] })

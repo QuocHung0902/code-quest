@@ -3,7 +3,13 @@ import React, { useEffect, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { python } from '@codemirror/lang-python'
 import { Play, Square, Send } from 'lucide-react'
-import { rpc, type Task, date } from './School'
+import { db, rpc, type Task, date } from './School'
+export async function judge(body:object):Promise<Evaluation>{
+  const {data,error}=await db.functions.invoke('judge',{body})
+  if(error||!data)throw Error('Không nhận được điểm từ máy chủ. Kiểm tra kết nối và thử lại.')
+  if(data.reason)throw Error(({slow:'Hãy chờ 2 giây trước khi nộp lại.',closed:'Phòng thi đã đóng.',expired:'Đã hết hạn nộp.',graded:'Giáo viên đã chấm bài.'} as Record<string,string>)[data.reason]||'Không thể nộp bài này.')
+  return data
+}
 const extensions = [python()]
 export default function Homework({
   task,
@@ -16,7 +22,7 @@ export default function Homework({
   back: () => void
   match?: {
     closed: boolean
-    submit: (source: string, attempts: Attempt[]) => Promise<Evaluation>
+    submit: (source: string) => Promise<Evaluation>
     draft: (code: string) => void
     busy: (v: boolean) => void
   }
@@ -94,16 +100,10 @@ export default function Homework({
     warn('')
     grade(null)
     try {
-      const attempts: Attempt[] = []
-      for (const t of task.tests || []) {
-        status('Đang chấm test ' + (attempts.length + 1) + '/' + task.tests.length + '…')
-        attempts.push(await executeOnce(t.input))
-        if (!live.current) return
-      }
-      status('Đang lưu…')
-      const data = match
-        ? await match.submit(code, attempts)
-        : await rpc('submit', { task: task.id, source: code, attempts })
+      status(task.tests?.length?'Đang chấm trên máy chủ…':'Đang lưu…')
+      const data = match ? await match.submit(code)
+        : task.tests?.length ? await judge({task:task.id,source:code})
+        : await rpc('submit',{task:task.id,source:code})
       if (!live.current) return
       if (data.report?.length) {
         grade(data)
@@ -143,6 +143,7 @@ export default function Homework({
           <h2>{task.caption}</h2>
           <small>{task.due ? 'Hạn nộp · ' + date(task.due) : 'Không giới hạn thời gian'}</small>
           <p className="whitespace-pre-wrap">{task.instructions}</p>
+          {!!task.tests?.length && <small>Chạy thử trên máy. Khi nộp, máy chủ chấm bằng Micro-Monty (Python cơ bản, 8 MiB mỗi test, giới hạn tính toán). Một số thư viện và cú pháp nâng cao có thể không dùng được.</small>}
           <Examples tests={task.tests} fill={input} />
           <label>
             Đầu vào cho input()
@@ -179,7 +180,7 @@ export default function Homework({
               Chạy
             </button>
             <button
-              disabled={!running && !progress.startsWith('Đang chấm')}
+              disabled={!running}
               onClick={() => cancel.current?.()}
             >
               <Square />

@@ -73,6 +73,7 @@ try {
     ['0', '0'],
   ].entries()) {
     await click(t, 'Thêm test')
+    if(i===1)await t.locator('[name=hidden1]').check()
     await t.locator('[name=testIn]').nth(i).fill(a)
     await t.locator('[name=testOut]').nth(i).fill(b)
   }
@@ -95,6 +96,7 @@ try {
   await another.getByText('Điểm tự động · 6.67/10').waitFor({ timeout: 180000 })
   assert.equal(await another.locator('.report .pass').count(), 2)
   assert.equal(await another.locator('.report .fail').count(), 1)
+  assert.ok(!(await another.locator('.report').textContent()).includes('-6'))
   assert.equal(await another.evaluate(() => document.documentElement.scrollWidth), 390)
   await click(another, '← Về lớp học')
   await another.locator('.assignment').filter({ hasText: 'Gấp đôi' }).getByText('6.67/10').waitFor()

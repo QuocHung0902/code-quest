@@ -398,7 +398,8 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
     const f = e.currentTarget
     const fd = new FormData(f)
     const outputs = fd.getAll('testOut')
-    const tests = fd.getAll('testIn').map((input, i) => ({ input, expected: outputs[i] }))
+    const tests = fd.getAll('testIn').map((input, i) => ({ input, expected: outputs[i], hidden: fd.has('hidden'+i) }))
+    tests.forEach((_,i)=>fd.delete('hidden'+i))
     fd.delete('testIn')
     fd.delete('testOut')
     const values = Object.fromEntries(fd)
