@@ -1,4 +1,4 @@
-import{A as e,D as t,F as n,M,N,O,P,S,n as c,o as ee,t as l}from"./index-Tc-_3hIJ.js";import u,{judge as te}from"./Homework-BNLYFUEy.js";var d={name:`timer`,size:24,node:[[`line`,{x1:`10`,x2:`14`,y1:`2`,y2:`2`,key:`14vaq8`}],[`line`,{x1:`12`,x2:`15`,y1:`14`,y2:`11`,key:`17fdiu`}],[`circle`,{cx:`12`,cy:`14`,r:`8`,key:`1e1u0o`}]]};d.node;var f=N(d),p=n(P(),1),m=[{id:`bank0`,caption:`Tổng hai số`,instructions:`Đọc hai số nguyên trên hai dòng. In tổng của chúng.`,starter:``,tests:[{input:`2
+import{A as e,D as t,I as n,M,N,O,P,S,n as c,o as ee,t as l}from"./index-CypONM6V.js";import u,{judge as te}from"./Homework-DkMWQV-D.js";var d={name:`timer`,size:24,node:[[`line`,{x1:`10`,x2:`14`,y1:`2`,y2:`2`,key:`14vaq8`}],[`line`,{x1:`12`,x2:`15`,y1:`14`,y2:`11`,key:`17fdiu`}],[`circle`,{cx:`12`,cy:`14`,r:`8`,key:`1e1u0o`}]]};d.node;var f=N(d),p=n(P(),1),m=[{id:`bank0`,caption:`Tổng hai số`,instructions:`Đọc hai số nguyên trên hai dòng. In tổng của chúng.`,starter:``,tests:[{input:`2
 3`,expected:`5`},{input:`-9
 5`,expected:`-4`},{input:`0
 0`,expected:`0`},{input:`15
