@@ -40,3 +40,10 @@
 .cupRow div:first-of-type{flex:1 1 110px}
 .cupRow small{display:block;color:#bcd5ee}
 .cup strong{font-size:1.3rem;color:#ffdc68;font-variant-numeric:tabular-nums}
+.cupPath{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center}
+.cupPath b,.podium div,.cup summary{padding:10px;border-radius:12px;background:#0d1c39;margin:6px 0}
+.cupPath [aria-current]{background:#ffdb72;color:#332042}
+.podium{padding:12px;border-radius:18px;text-align:center;background:linear-gradient(125deg,#683385,#193572);margin:14px 0}
+.podium div:first-of-type{border:2px solid #ffd577;color:#ffe589}
+.podium small{display:block;color:#b8fff3}
+.cup summary{cursor:pointer}

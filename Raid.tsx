@@ -19,6 +19,7 @@ const bossName=(n:number)=>lessons[n*5+4][0]
 const difficulty=(n:number)=>Math.floor(n*3/16)
 const tier=(n:number)=>['Cơ bản','Vận dụng','Thử thách'][difficulty(n)]
 const errors:Record<string,string>={
+ empty_final:'Chung kết cần có đội ghi điểm để trao cúp.',roster:'Đội đi tiếp thiếu thành viên.',four:'Giải nhiều vòng cần ít nhất 4 đội.',
  already:'Bạn đã có tổ đội. Hãy quay lại phòng đang mở.',teams:'Cần ít nhất hai đội đủ người.',duplicate:'Tên đội đã được dùng.',full:'Đội đã đủ người.',
  closed:'Trận đấu đã kết thúc.',denied:'Phòng đã thay đổi hoặc bạn không còn quyền tham gia.',
  size:'Cần 2 đến 4 học sinh.',unavailable:'Không thể cấp khiên lúc này.'
@@ -34,6 +35,7 @@ export default function Raid({room,teacher,back,refreshGold}:{
  const [offline,network]=useState(false),[version,update]=useState(0)
  const [ready,setReady]=useState(false),[live,signal]=useState(false)
  const channel=useRef<ReturnType<typeof db.channel>|null>(null)
+ const paid=useRef('')
  const previous=useRef<State|null>(null)
  const drafts=useRef<Record<string,string>>({})
  const refresh=()=>update(n=>n+1)
@@ -72,8 +74,9 @@ export default function Raid({room,teacher,back,refreshGold}:{
          if(!active)return
          const clock=current as Cup&{ends:string;now:string}
          current.deadline=performance.now()+Date.parse(clock.ends)-Date.parse(clock.now)
+         if(current.awarded&&!teacher&&paid.current!==cup){paid.current=cup;refreshGold()}
          setEvent(current)
-         const id=current.phase==='waiting'?'':current.teams.find(t=>t.joined)?.id||''
+         const id=current.phase==='waiting'?'':current.teams.find(t=>t.leg===current.stage&&t.joined)?.id||''
          if(id!==game){open(id);return}
          if(game)data=await api('state')
        }else if(game)data=await api('state')
