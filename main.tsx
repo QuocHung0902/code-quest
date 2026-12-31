@@ -628,7 +628,7 @@ function App() {
         )}
         {page === 5 &&
           (online ? (
-            <School teacher={p.teacher} play={(t) => play(t.level!, t.id)} />
+            <School refreshGold={()=>void sync('load',{})} teacher={p.teacher} play={(t) => play(t.level!, t.id)} />
           ) : (
             <Account ready={ready} />
           ))}

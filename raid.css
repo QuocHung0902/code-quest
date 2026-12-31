@@ -1,0 +1,32 @@
+.raidLink{margin:0 10px 15px 0}
+.raid .mission{text-align:left}
+.raidSetup,.raidStage,.raidMember{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.raidSetup select{flex:1;min-width:175px;max-width:100%}
+.raidSetup .enemy{width:74px}
+.raidArena{background:radial-gradient(ellipse at top,#4a275c,#111e40 72%);margin-bottom:16px}
+.raidStage{display:grid;grid-template-columns:1fr min(20%,125px) 1fr;text-align:center;margin:12px 0}
+.raidStage>div{min-width:0}
+.raidStage progress{display:block;margin:8px 0;height:13px;transition:all .4s}
+.raidStage>div:last-child progress::-webkit-progress-value{background:#ff7983}
+.raidStage .enemy{animation:floatBot 2s infinite;filter:drop-shadow(0 0 8px #ff9d8a77)}
+.raidEnemy{animation:starIn .5s}
+.fallen{transform:rotate(24deg) scale(.72);opacity:.55}
+.raidMember{justify-content:space-between;background:#09142abb;padding:12px;border-radius:12px;margin-top:10px}
+.raidMember strong{color:#81ffd2}
+.raid .bench{flex-wrap:wrap}
+.raid .bench h3{margin:0}
+@media(max-width:600px){
+ .raidStage{font-size:12px;gap:8px}
+ .raidSetup{gap:10px}
+ .raidSetup .enemy{width:50px}
+ .raidSetup button{margin-bottom:9px}
+ .raidMember{gap:5px}
+ .raid .mission{flex-wrap:wrap}
+}
+.raidMember img{width:44px;height:44px;border-radius:50%;background:#243966}
+.raidMember .protected{box-shadow:0 0 15px #6ae8ff,inset 0 0 9px #6ae8ff;border:2px solid #99faff}
+.raidName{flex:1;min-width:120px;overflow-wrap:anywhere}
+.raidMember button{padding:9px;font-size:13px}
+.raidMember{justify-content:flex-start}
+.raidMember strong{font-size:13px}
+.raid .raidStage>div:last-child progress{accent-color:#ff7983}

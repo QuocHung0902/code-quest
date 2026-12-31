@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const db = new PGlite()
-const people = Array.from({ length: 4 }, () => crypto.randomUUID())
+const people = Array.from({ length: 7 }, () => crypto.randomUUID())
 await db.exec(`create schema auth; create role authenticated; create role anon; create role service_role;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
@@ -15,6 +15,7 @@ await db.exec(readFileSync('supabase/migrations/20261230124525_live_competitions
 await db.exec(readFileSync('supabase/migrations/20261230125407_server_judge.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261230130411_submission_review.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261231135934_robot_equipment.sql','utf8'))
+await db.exec(readFileSync('supabase/migrations/20261231140649_team_raids.sql','utf8'))
 await db.exec('set role anon')
 await assert.rejects(db.query("select public.codequest('load')"), /permission denied/)
 await db.exec('set role authenticated')
@@ -41,6 +42,63 @@ async function duel(i, op, params = {}) {
     ])
   ).rows[0].result
 }
+async function raid(i,op,args={}){
+ await db.query("select set_config('test.uid',$1,false)",[people[i]])
+ return (await db.query('select public.team_raid($1,$2::jsonb) as r',[op,JSON.stringify({room,...args})])).rows[0].r
+}
+async function raidJudge(i,g,outputs,slot=i-2){
+ await db.query("select set_config('test.uid',$1,false)",[people[i]])
+ await db.exec('set role service_role')
+ try{
+  return (await db.query('select public.judge_submission($1,$2,$3) as r',[people[i],
+   JSON.stringify({game:g,room,index:slot,source:'print(0)'}),
+   outputs&&JSON.stringify(outputs.map(output=>({output,error:''})))])).rows[0].r
+ }finally{await db.exec('set role authenticated')}
+}
+const raidGold=(await rpc(2,'load')).gold
+for(let round=0;round<2;round++){
+ const game=await raid(2,'create',{boss:0})
+ await assert.rejects(raid(1,'state',{game}),/denied/)
+ await assert.rejects(raid(2,'start',{game}),/size/)
+ await raid(3,'join',{game})
+ await raid(0,'start',{game})
+ await assert.rejects(raid(2,'submit',{game}),/judge_required/)
+ await assert.rejects(raid(2,'help',{game,slot:0}),/unavailable/)
+ await raid(3,'help',{game,slot:0})
+ await assert.rejects(raid(3,'help',{game,slot:0}),/unavailable/)
+ if(!round)assert.equal((await raidJudge(2,game,null)).length,4)
+ const bad=['0','0','0','0']
+ await raidJudge(2,game,bad)
+ assert.equal((await raid(0,'state',{game})).hp,100)
+ await raidJudge(2,game,bad)
+ assert.equal((await raid(0,'state',{game})).hp,80)
+ assert.equal((await raidJudge(2,game,['5','-4','0','32'])).auto_score,10)
+ await assert.rejects(raidJudge(2,game,bad),/closed/)
+ await raidJudge(3,game,['CHAN','LE','CHAN','LE'])
+ assert.equal((await raid(0,'state',{game})).phase,'won')
+ assert.equal((await rpc(2,'load')).gold,raidGold+10)
+}
+for(let i=4;i<7;i++){
+ await rpc(i,'init',{name:'Squad'+i,teacher:false})
+ await rpc(i,'join',{code})
+}
+const full=await raid(0,'create',{boss:1})
+for(let i=2;i<6;i++)await raid(i,'join',{game:full})
+await assert.rejects(raid(6,'join',{game:full}),/full/)
+await raid(0,'start',{game:full})
+const suites=[[{"input":"2\n3","expected":"5"},{"input":"-9\n5","expected":"-4"},{"input":"0\n0","expected":"0"},{"input":"15\n17","expected":"32"}],[{"input":"0","expected":"CHAN"},{"input":"-7","expected":"LE"},{"input":"12","expected":"CHAN"},{"input":"5","expected":"LE"}],[{"input":"65","expected":"0 1 5"},{"input":"3600","expected":"1 0 0"},{"input":"7329","expected":"2 2 9"},{"input":"0","expected":"0 0 0"}],[{"input":"1","expected":"1"},{"input":"8","expected":"16"},{"input":"9","expected":"25"},{"input":"0","expected":"0"}]]
+for(let i=2;i<6;i++)await raidJudge(i,full,suites[i-2].map(t=>t.expected))
+assert.equal((await raid(0,'state',{game:full})).phase,'won')
+const lost=await raid(4,'create',{boss:2})
+await raid(5,'join',{game:lost})
+await raid(4,'start',{game:lost})
+const beforeLoss=(await rpc(4,'load')).gold
+for(let i=0;i<5;i++)await raidJudge(4,lost,['?','?','?','?'],0)
+assert.equal((await raid(4,'state',{game:lost})).phase,'lost')
+assert.equal((await rpc(4,'load')).gold,beforeLoss)
+for(let i=4;i<7;i++)await rpc(i,'leave',{room})
+console.log('PASS four students, room limit, defeat without reward')
+console.log('PASS team guards, shared damage, access, server grading and one reward per Boss')
 const spec = {
   title: 'Python',
   minutes: 5,
@@ -82,7 +140,7 @@ console.log('PASS arena permissions, clock, best score, standings')
 const builtin = (await rpc(2, 'rooms'))[0].tasks[0].id
 await rpc(2, 'win', { level: 10, stars: 3, task: builtin, source: 'print(22)' })
 const profile = await rpc(2, 'win', { level: 10, stars: 1 })
-assert.equal(profile.gold, 15)
+assert.equal(profile.gold, 35)
 assert.equal(profile.stars[10], 3)
 assert.equal((await rpc(2, 'rooms'))[0].members.length, 1)
 assert.deepEqual(await rpc(1, 'rooms'), [])
@@ -134,6 +192,7 @@ async function trusted(list,payload=send){
  try{return (await db.query('select public.judge_submission($1,$2,$3) as r',[people[2],JSON.stringify(payload),list && JSON.stringify(list)])).rows[0].r}
  finally{await db.exec('set role authenticated')}
 }
+await new Promise(resolve=>setTimeout(resolve,2100))
 assert.equal((await trusted(null)).length,3)
 const result = await trusted(attempts)
 assert.deepEqual(result.report[0],{hidden:true,passed:true})

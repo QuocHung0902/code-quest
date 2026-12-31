@@ -147,3 +147,11 @@ Mở **Cửa hàng → Xưởng nâng cấp**. Mỗi tài khoản bắt đầu v
 Khi đấu Boss, mỗi lần bắn pháo, bật khiên hoặc sửa chữa tốn một năng lượng. Mỗi lần Boss tấn công hoặc phản đòn đúng hồi một năng lượng, tối đa ba. Pháo và phản đòn đưa Boss xuống thấp nhất 1 HP. Chỉ lời giải Python đúng mới kết thúc trận, kể cả khi Boss còn đầy máu. Khi robot hết máu, khởi động lại trận giữ nguyên mã và số gợi ý đã dùng. Chạy thử không tiêu hao máu. Các kỹ năng không thay đổi điểm bài tập hay thi đấu.
 
 Dùng node battle-test.mjs trên máy chủ xem trước cổng 4173 để kiểm tra giao diện, trang bị khách và trận Boss.
+
+## Tổ đội săn Boss
+
+Sau khi đăng nhập, vào **Lớp học → chọn lớp → Tổ đội săn Boss**. Giáo viên hoặc học sinh chọn một trong 16 Boss để mở phòng. Chọn cùng mã đội trong lớp, chờ đủ 2–4 học sinh rồi bấm **Bắt đầu trận**. Giáo viên có thể xem số lần nộp, điểm cao nhất và lượt hỗ trợ. Đội đang đấu có thể quay lại từ danh sách phòng. Nút đóng phòng kết thúc trận cho mọi người.
+
+Mỗi học sinh được giao một bài riêng trong ngân hàng 12 đề chia thành 3 mức. Mỗi bài đạt 10/10 gây 50 sát thương một lần. Đội có 100 máu, nộp sai mất 20 máu. Mỗi người tặng được một khiên cho một đồng đội chưa giải xong để chặn một lần mất máu. Mọi thành viên phải giải đúng để thắng. Hệ thống tự cộng 10 vàng cho mỗi người lần đầu thắng từng Boss tổ đội, độc lập với bản đồ cá nhân. Không chia sẻ mã nguồn giữa các thành viên. Bản nháp chỉ giữ trong phiên xem tổ đội.
+
+Khi cài máy chủ riêng, chạy thêm supabase/migrations/20261231140649_team_raids.sql sau migration trang bị. Dùng Edge Function judge hiện có. Các bộ test của tổ đội trong cơ sở dữ liệu phải đồng bộ với contest-bank.ts khi thay đề. Chạy node school-test.mjs để kiểm tra dữ liệu cục bộ. raid-test.mjs là kiểm thử trực tuyến tạo một lớp với ba tài khoản thử.

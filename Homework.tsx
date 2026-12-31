@@ -23,6 +23,7 @@ export default function Homework({
   initial: string
   back: () => void
   match?: {
+    team?: boolean
     closed: boolean
     submit: (source: string) => Promise<Evaluation>
     draft: (code: string) => void
@@ -123,7 +124,7 @@ export default function Homework({
   if (result)
     return (
       <div className="school">
-        <button onClick={back}>{match ? '← Danh sách bài thi' : '← Về lớp học'}</button>
+        {!match?.team&&<button onClick={back}>{match ? '← Danh sách bài thi' : '← Về lớp học'}</button>}
         <article className="mt-4">
           <h2>{task.caption} · Đã nộp</h2>
           <Report tests={task.tests} result={result} />
@@ -133,14 +134,14 @@ export default function Homework({
     )
   return (
     <div className="school">
-      <button
+      {!match?.team&&<button
         disabled={sending}
         onClick={() => {
           if (match || code === initial || confirm('Rời bài và bỏ các sửa đổi chưa nộp?')) back()
         }}
       >
         {match ? '← Danh sách bài thi' : '← Về lớp học'}
-      </button>
+      </button>}
       <div className="homework mt-4">
         <article>
           <h2>{task.caption}</h2>
@@ -158,7 +159,7 @@ export default function Homework({
             />
           </label>
           <small>
-            {match
+            {match?.team?'Mỗi lần nộp sai có thể làm cả đội mất máu. Hãy chạy thử trước khi nộp.':match
               ? 'Điểm được tính khi máy chủ nhận đủ kết quả test. Hãy nộp sớm.'
               : 'Giáo viên xem được mã nguồn và kết quả các test khi nộp bài.'}{' '}
             Không ghi mật khẩu hoặc thông tin cá nhân. Hãy đọc mã trước khi chạy.
@@ -193,7 +194,7 @@ export default function Homework({
             </button>
             <button disabled={running || sending || match?.closed} className="gold" onClick={submit}>
               <Send />
-              {match?.closed ? 'Hết giờ' : sending ? progress : 'Nộp bài'}
+              {match?.closed ? (match.team?'Đã giải':'Hết giờ') : sending ? progress : 'Nộp bài'}
             </button>
           </div>
           {error && <p role="alert">{error}</p>}Console<pre>{log}</pre>

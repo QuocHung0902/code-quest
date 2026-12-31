@@ -183,6 +183,7 @@ export function Account({ ready }: any) {
     </div>
   )
 }
+const Raid = React.lazy(()=>import('./Raid'))
 const Arena = React.lazy(() => import('./Arena'))
 const Homework = React.lazy(() => import('./Homework'))
 type Result = Evaluation & {
@@ -346,11 +347,12 @@ function csv(r: Room) {
     )
   )
 }
-export function School({ teacher, play }: { teacher: boolean; play: (t: Task) => void }) {
+export function School({ teacher, play,refreshGold }: { refreshGold:()=>void; teacher: boolean; play: (t: Task) => void }) {
   const [rooms, set] = useState<Room[]>([]),
     [busy, wait] = useState(true),
     [error, warn] = useState(''),
     [selected, select] = useState('')
+  const [raid,showRaid]=useState(false)
   const [arena, showArena] = useState(false)
   const [custom, choose] = useState(false),
     [work, edit] = useState<{ task: Task; initial: string } | null>(null)
@@ -406,6 +408,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
     const values = Object.fromEntries(fd)
     void request(op, { ...values, tests, due: iso(String(values.due || '')), room: room?.id }, f)
   }
+  if(raid&&room)return <React.Suspense fallback="Đang mở tổ đội…"><Raid teacher={teacher} room={room} back={()=>showRaid(false)} refreshGold={refreshGold}/></React.Suspense>
   if (arena && room)
     return (
       <React.Suspense fallback="Đang mở phòng thi…">
@@ -499,6 +502,7 @@ export function School({ teacher, play }: { teacher: boolean; play: (t: Task) =>
                 <Users />
                 {room.title}
               </h2>
+              <button className="gold raidLink" onClick={()=>showRaid(true)}>⚔️ Tổ đội săn Boss</button>
               <button className="duelLink" onClick={() => showArena(true)}>
                 🏆 Phòng thi trực tuyến <ArrowRight />
               </button>
