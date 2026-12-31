@@ -1,3 +1,5 @@
+import Prologue from './Prologue'
+import {chapters,ending} from './story'
 import {cue,mix,titles,unlock} from './soundtrack'
 import {Journey,Burst,scenery} from './Adventure'
 import { Studio, Rewards, bot, milestones, costs, gems } from './Rewards'
@@ -152,7 +154,9 @@ function App() {
     [zone, select] = useState(-1),
     [id, level] = useState(-1)
   const draftKey = (assignment || 'quest') + ':' + id
-  const audioZone=page===6?Math.floor(id/5):page===1?zone:-1
+  const [movie,screen]=useState<'start'|'replay'|null>(null)
+  const fragments=worlds.filter((_,i)=>p.stars[i*5+4]).length
+  const audioZone=movie?0:page===6?Math.floor(id/5):page===1?zone:-1
   const bossTrack=page===6&&id%5===4
   React.useEffect(()=>{
     mix(audioZone,bossTrack,p.sound,music,effects)
@@ -392,6 +396,11 @@ function App() {
             </article>
           </div>
         )}
+        {movie&&<Prologue portrait={portrait??bot(0,0,p.skin)} volume={p.sound&&automatic?speech:0} start={movie==='start'} close={()=>{
+          localStorage.cqPrologue='seen'
+          screen(null)
+          if(movie==='start')play(upcoming)
+        }}/>}
         {page === 0 && (
           <>
             <div className="hero">
@@ -403,12 +412,15 @@ function App() {
                 CODE <em>QUEST</em>
               </h1>
               <p>{count===lessons.length?'Bạn đã chinh phục cả 16 vùng đất!':count?worlds[Math.floor(upcoming/5)]+' · '+lessons[upcoming][0]:'Viết lệnh đầu tiên, đưa robot qua 16 vùng đất.'}</p>
-              <button className="gold big" onClick={() => play(Math.min(lessons.length - 1, current))}>
+              <button className="gold big" onClick={() => !count&&!localStorage.cqPrologue?screen('start'):play(upcoming)}>
                 <Play fill="currentColor" />
                 {count === lessons.length ? 'Chơi lại Boss' : count ? 'Tiếp tục chơi' : 'Bắt đầu chơi'}
                 <ArrowRight />
               </button>
             </div>
+            <div className="saga"><span>✦ Trái Tim Sao · {fragments}/16 mảnh</span>
+              <button className="link" onClick={()=>screen('replay')}>▶ Phim mở đầu</button></div>
+            {fragments===16&&<p className="talk">{ending}</p>}
             <div className="dashboard">
               <div className="stats">
                 <div><Compass/><div><small>Tiến độ</small><b>{count}/{lessons.length} màn</b><progress max={lessons.length} value={count}/></div></div>
@@ -458,6 +470,7 @@ function App() {
               <button onClick={() => select(-1)}>← Bản đồ</button>
               <h2>{worlds[zone]}</h2>
               <div className="zoneBanner" style={scenery(zone)}><img src={portrait??bot(0,0,p.skin)} alt="Robot"/><strong>{topics[zone]}</strong></div>
+              <div className="talk">Chương {zone+1} · {chapters[zone][0]}</div>
               {lessons.map(
                 ([name], i) =>
                   Math.floor(i / 5) === zone && (
@@ -481,6 +494,7 @@ function App() {
               back={()=>{if(assignment)open(5);else{open(1);select(Math.floor(id/5))}}}
               id={id}
               color={colors[p.skin]}
+              fragments={fragments}
               firstClear={!p.stars[id]}
               portrait={portrait??bot(0,0,p.skin)}
               milestone={!p.stars[id] && milestones.includes(count + 1) ? count + 1 : 0}

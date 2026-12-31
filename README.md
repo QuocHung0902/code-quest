@@ -127,3 +127,9 @@ Hướng dẫn theo quy tắc, không dùng AI từ xa. Kiểm tra stdout, vị 
 Mở biểu tượng loa để điều chỉnh giọng nói hoặc tắt tự đọc. Các nút nghe lại gợi ý đã mở không thay đổi số sao. Trình duyệt tải từng tệp MP3 trong public/voice khi phát. Khi sửa nhiệm vụ hoặc gợi ý, cần cập nhật tệp task hoặc hint tương ứng theo chỉ số màn bắt đầu từ 0.
 
 Lời thoại tổng hợp bằng Piper với [vi_VN-vais1000-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium). Dữ liệu [VAIS-1000 Vietnamese Speech Synthesis Corpus](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus) của VAIS theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Đã điều chỉnh cách đọc từ khóa, cao độ và nhịp, thêm hiệu ứng vang cho Boss và nén MP3.
+
+## Trái Tim Sao
+
+Lần đầu bấm **Bắt đầu chơi** trên trình duyệt mới, phim hoạt hình bốn cảnh sẽ giới thiệu câu chuyện. Chọn **Phim mở đầu** để xem lại. Mỗi Boss đã thắng tương ứng một mảnh sao, kể cả những Boss đã vượt qua trước bản cập nhật. Hai tuyến phiêu lưu và luyện tập có thể hoàn thành theo thứ tự bất kỳ. Đoạn kết xuất hiện khi đã thắng cả 16 Boss.
+
+Lời dẫn và hội thoại trong story.ts dùng cùng giọng Piper được ghi nguồn ở trên. Kiểm thử bằng node story-test.mjs và node voice-test.mjs trên bản xem trước ở cổng 4173.

@@ -1,0 +1,49 @@
+.saga,.movieButtons{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.saga{justify-content:space-between;color:#ffdb78;margin:15px 4px;font-weight:bold}
+.saga button{font-size:14px}
+.movie{margin:auto;width:min(820px,94vw);max-height:94dvh;padding:0;overflow-y:auto;border-radius:24px;border:1px solid #5d70b0;background:#101938;color:white;box-shadow:0 20px 100px #0009}
+.movie::backdrop{background:#02081cea;backdrop-filter:blur(6px)}
+body:has(.movie[open]){overflow:hidden}
+.movieSky{position:relative;overflow:hidden}
+.movieSky svg{display:block;width:100%;height:auto}
+.movieSky .skyPan{animation:panStars 10s linear infinite}
+.movieSky .satellites{animation:liftSky 4s ease-in-out infinite}
+.movieSky .heart{transform-origin:400px 145px;filter:drop-shadow(0 0 16px #ffc754);animation:pulseSky 2s ease-in-out infinite}
+.frame1 .heart{animation:crackStar 1.1s ease-in forwards}
+.lightning{opacity:0;animation:strikeStar .45s .55s}
+.shard{transform:translateY(var(--distance));filter:drop-shadow(0 0 4px #fff8)}
+.frame1 .shard{animation:scatterStar 1.6s .95s backwards}
+.frame2 .shard{animation:pulseShard 3s infinite alternate}
+.frame3 .shard{animation:ringStar 12s linear infinite;transform-origin:400px 145px}
+.movieSky img{position:absolute;width:21%;left:39.5%;top:18%;animation:arriveBot 1.1s ease-out, liftSky 3s 1.1s ease-in-out infinite;filter:drop-shadow(0 6px 16px #36caff99)}
+.paused .movieSky *{animation-play-state:paused}
+.movieText{padding:22px 28px 28px;background:linear-gradient(160deg,#1a2954,#0c1330)}
+.movieText small{color:#83e4ff;font-weight:bold;letter-spacing:2px}
+.movieText h2{margin:5px 0}
+.movieText p{font-size:17px;margin:4px 0 20px;min-height:3.2em;color:#ebf6ff}
+.movieButtons .link{margin-left:auto}
+.exchange strong{color:#ffdc7c}
+.exchange .talk{margin:6px 0;padding:8px}
+.exchange .talk b{color:#9ef4ff}
+.exchange .villain b{color:#ffc0e9}
+@keyframes panStars{to{transform:translateX(-80px)}}
+@keyframes liftSky{50%{translate:0 -8px}}
+@keyframes pulseSky{50%{transform:scale(1.12) rotate(6deg)}}
+@keyframes crackStar{65%{transform:scale(1.15)}100%{transform:scale(.12);opacity:0}}
+@keyframes strikeStar{50%{opacity:1}}
+@keyframes scatterStar{from{opacity:0;transform:translateY(0)}}
+@keyframes pulseShard{to{transform:translateY(calc(var(--distance) + 35px))}}
+@keyframes ringStar{to{transform:rotate(360deg) translateY(var(--distance))}}
+@keyframes arriveBot{from{transform:translateY(160%) rotate(-20deg) scale(.5)}}
+@media(max-width:600px){
+ .movieText{padding:16px}
+ .movieText p{font-size:15px;min-height:4.8em}
+ .movieButtons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .movieButtons button{margin:0!important;font-size:13px;padding:11px 4px}
+ .saga,.saga button{font-size:12px;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){.movieSky *{animation:none!important}.frame1 .heart{display:none}}
+.chapterNote{padding:9px 12px;background:#162e54;border-radius:10px;color:#ffdc87;margin-bottom:12px;font-size:13px}
+.chapterNote summary{cursor:pointer}
+.chapterNote p{margin:5px 0}
+

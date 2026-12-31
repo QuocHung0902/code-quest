@@ -14,6 +14,7 @@ try {
   await p.screenshot({ path: 'mobile.jpg' })
   const click = (t) => p.getByText(t, { exact: true }).first().click()
   await click('Bắt đầu chơi')
+  await click('Bỏ qua')
   const edit = async (code) => {
     await p.locator('.cm-content').click()
     await p.keyboard.press('Control+a')

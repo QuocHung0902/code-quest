@@ -1,3 +1,4 @@
+import {chapters,ending,retryLine} from './story'
 import {useNarration} from './Narration'
 import {challenges,lines} from './dialogue'
 import {cue} from './soundtrack'
@@ -91,7 +92,7 @@ function Board({ path, goal, boss, portrait }: any) {
     </div>
   </div>
 }
-export default function Game({ speech, automatic, firstClear, initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
+export default function Game({ fragments, speech, automatic, firstClear, initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
   const tests = (id >= 50 ? extraCases[id - 50] : fixtures[id - 15]) ?? []
   const [blocked,block]=useState(false)
   const [earned, reward]=useState(false)
@@ -108,12 +109,16 @@ export default function Game({ speech, automatic, firstClear, initial, onDraft, 
   ]
   const voice=useNarration(speech,automatic)
   const mission=free?'practice':'task'+id
-  const intro='boss'+Math.floor(id/5)
+  const region=Math.floor(id/5)
+  const intro='boss'+region
+  const chapter=chapters[region]
+  const [finale,complete]=useState(false)
   const firstHint=goal?'path':'check'
   const secondHint=free?'practiceHint':'hint'+id
   useEffect(()=>{
-    if(boss)voice.auto(intro,mission)
-    else if(id===0)voice.auto('hello',mission)
+    if(boss)voice.auto(intro,'reply'+region,mission)
+    else if(id===0)voice.auto('hello','lead0',mission)
+    else if(!free&&id%5===0)voice.auto('lead'+region,mission)
     else voice.auto(mission)
   },[])
   const [focus, expand] = useState(false)
@@ -217,10 +222,13 @@ export default function Game({ speech, automatic, firstClear, initial, onDraft, 
               ? ''
               : '\n' + (wrong || 'Chính xác! ' + info + (submit ? '' : ' Nhấn Nộp bài để nhận sao.'))),
         )
-        if (submit && boss && wrong) {block(true);cue('shield');voice.auto('blocked')}
+        if (submit && boss && wrong) {block(true);cue('shield');voice.auto('blocked','retryLine')}
         if (submit && !wrong && !free) {
           cue(boss?'boss':'clear')
-          voice.auto(boss?'defeat':'win')
+          const lastPiece=boss&&fragments+(firstClear?1:0)===16
+          complete(lastPiece)
+          if(boss)voice.auto('bossFarewell'+region,'home'+region,...(lastPiece?['ending']:[]))
+          else voice.auto('win')
           reward(firstClear)
           award(milestone)
           win(3 - tips)
@@ -257,6 +265,8 @@ export default function Game({ speech, automatic, firstClear, initial, onDraft, 
       </div>
       <div className="game">
         <article>
+          {!free&&id%5!==0&&<details className="chapterNote"><summary>Chương {region+1} · Trái Tim Sao</summary><p>{chapter[0]}</p>{voice.button('lead'+region,'Nghe lời dẫn')}</details>}
+          {!free&&id%5===0&&<div className="talk"><b>Chương {region+1} · {worlds[region]}</b><br/>{chapter[0]} {voice.button('lead'+region,'Nghe lời dẫn')}</div>}
           <h3>🎯 Nhiệm vụ</h3>
           <p>{task}</p>
           {voice.button(mission,'Nghe nhiệm vụ')}
@@ -293,7 +303,8 @@ export default function Game({ speech, automatic, firstClear, initial, onDraft, 
         </article>
         <article className={boss?'arena bossArena'+(blocked?' guarded':''):'arena'}>
           <h3>{boss ? '👾 Boss · ' + name : 'Sân robot'}</h3>
-          {boss&&<div className="talk villain">{blocked?lines.blocked:challenges[Math.floor(id/5)]} {voice.button(blocked?'blocked':intro,'Nghe Boss')}</div>}
+          {boss&&<div className="talk villain"><b>{name} · </b>{blocked?lines.blocked:challenges[Math.floor(id/5)]} {voice.button(blocked?'blocked':intro,'Nghe Boss')}</div>}
+          {boss&&<div className="talk"><b>CODE BOT · </b>{blocked?retryLine:chapter[1]} {voice.button(blocked?'retryLine':'reply'+region,'Nghe robot')}</div>}
           <Board {...{ path, goal, boss, color, portrait }} />
           {boss&&<div className="shieldNote" role="status">{blocked?'Lá chắn đã chặn đòn! Xem kết quả để sửa mã.':'Nộp lời giải đúng để phá lá chắn Boss.'}</div>}
           <p>
@@ -366,14 +377,20 @@ export default function Game({ speech, automatic, firstClear, initial, onDraft, 
                   : 'Hoàn thành!'}
             </h2>
             <h2 className="text-yellow-300 starWin">{Array.from({length:won},(_,i)=><span key={i} style={{animationDelay:((boss ? .85 : 0)+i*.14)+'s'}}>★</span>)}</h2>
-            <div className={boss?'talk villain':'talk'}>{boss?lines.defeat:lines.win} {voice.button(boss?'defeat':'win','Nghe lại')}</div>
-            <p>{info}</p>
+            {boss?<div className="exchange">
+              <div className="talk villain"><b>{name} · </b>{chapter[2]} {voice.button('bossFarewell'+region,'Nghe Boss')}</div>
+              <div className="talk"><b>CODE BOT · </b>{chapter[3]} {voice.button('home'+region,'Nghe robot')}</div>
+              <strong>✦ Trái Tim Sao · {fragments}/16 mảnh</strong>
+              {finale&&<p>{ending} {voice.button('ending','Nghe đoạn kết')}</p>}
+            </div>:<div className="talk">{lines.win} {voice.button('win','Nghe lại')}</div>}
+            {!boss&&<p>{info}</p>}
             {bonus > 0 && <h3 className="justify-center text-cyan-300">Mốc {bonus} màn · +3 💎</h3>}
             {earned?<div className="loot"><b>⚡ +50 XP</b><b>🪙 +10 vàng</b></div>:<p>Đã lưu kết quả chơi lại</p>}
             <button
               onClick={() => {
                 voice.stop()
                 block(false)
+                if(boss)voice.auto(intro,'reply'+region,mission)
                 win(0)
                 tell(0)
               }}

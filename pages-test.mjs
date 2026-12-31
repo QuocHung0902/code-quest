@@ -12,6 +12,7 @@ try {
   await p.goto('https://quochung0902.github.io/code-quest/', { waitUntil: 'networkidle' })
   console.log(await p.title())
   await p.getByText('Bắt đầu chơi', { exact: true }).click()
+  await p.getByText('Bỏ qua',{exact:true}).click()
   const run = async (code, button) => {
     await p.locator('.cm-content').click()
     await p.keyboard.press('Control+a')
