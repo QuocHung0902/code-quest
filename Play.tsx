@@ -2,7 +2,8 @@ import {chapters,ending,retryLine} from './story'
 import {useNarration} from './Narration'
 import {challenges,lines} from './dialogue'
 import {cue} from './soundtrack'
-import {Enemy,Duel,Burst} from './Adventure'
+import {Guardian,Counter,skills} from './Guardians'
+import {Duel,Burst} from './Adventure'
 import CodeKeys from './CodeKeys'
 import type { ReactCodeMirrorRef } from '@uiw/react-codemirror'
 import { extraCases } from './training'
@@ -49,7 +50,7 @@ function track(s: string) {
   }
   return { x, y, d, hit }
 }
-function Board({ path, goal, boss, portrait }: any) {
+function Board({ region,casting,reflected, path, goal, boss, portrait }: any) {
   const r=track(path),g=track(goal)
   const place=(x:number,y:number)=>({left:(222+(x-y)*53)/5+'%',top:(104+(x+y)*28)/3.95+'%'})
   const ref = useRef<HTMLCanvasElement>(null)
@@ -84,8 +85,13 @@ function Board({ path, goal, boss, portrait }: any) {
   }, [boss])
   return <div className="island">
     <canvas width="500" height="395" ref={ref}/>
-    {boss&&<div className="foe"><Enemy/></div>}
+    {boss&&<div className="foe"><Guardian region={region}/></div>}
     {goal&&<span className="token" style={place(g.x,g.y)}>🪙</span>}
+    {(casting||reflected)&&<div key={reflected?'return':'attack'} aria-hidden="true" className={'spells pattern'+region+(reflected?' reflected':'')}>{Array.from({length:6},(_,i)=><i key={i} style={{
+      color:reflected?'#73ffdb':skills[region][1],animationDelay:i*.12+'s',
+      '--tx':(r.x-r.y-1)*1.18+'em','--ty':(r.x+r.y-7)*.62+'em',
+      '--arc':((i%3)-1)*(2+region%4)+'em','--spin':(region%2?-1:1)*(i+1)*60+'deg'
+    } as React.CSSProperties}>{reflected?'✦':skills[region][2]}</i>)}</div>}
     <div className="pilot" style={place(r.x,r.y)}>
       <div key={path} className={path.endsWith('F')?'hop':''}><img src={portrait} alt="Robot"/></div>
       <b>{['↘','↙','↖','↗'][r.d]}</b>
@@ -94,6 +100,7 @@ function Board({ path, goal, boss, portrait }: any) {
 }
 export default function Game({ fragments, speech, automatic, firstClear, initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
   const tests = (id >= 50 ? extraCases[id - 50] : fixtures[id - 15]) ?? []
+  const [countered,deflect]=useState(false)
   const [blocked,block]=useState(false)
   const [earned, reward]=useState(false)
   const [bonus, award] = useState(0)
@@ -141,6 +148,12 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
     run(false)
     show(msg)
   }
+  function strike(){
+    block(true)
+    deflect(false)
+    cue('shield')
+    voice.auto('blocked','retryLine')
+  }
   function execute(submit: boolean) {
     clear()
     voice.stop()
@@ -168,6 +181,7 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
       w.terminate()
       const { error, output, actions, nodes } = data
       if (error) {
+        if(submit&&boss)strike()
         const explanations: any = {
           SyntaxError: 'Kiểm tra ngoặc, dấu nháy và dấu hai chấm.',
           NameError: 'Kiểm tra cách viết tên và khai báo biến trước khi dùng.',
@@ -189,7 +203,8 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
           r = track(s),
           g = track(goal)
         if (r.hit) {
-          cue('hit')
+          if(submit&&boss)strike()
+          else cue('hit')
           return stop('Robot gặp cây hoặc ra ngoài sân. Kiểm tra hướng đi.')
         }
         if(i)cue(s.endsWith('F')?'step':'turn')
@@ -222,10 +237,10 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
               ? ''
               : '\n' + (wrong || 'Chính xác! ' + info + (submit ? '' : ' Nhấn Nộp bài để nhận sao.'))),
         )
-        if (submit && boss && wrong) {block(true);cue('shield');voice.auto('blocked','retryLine')}
+        if (submit && boss && wrong) strike()
         if (submit && !wrong && !free) {
           cue(boss?'boss':'clear')
-          const lastPiece=boss&&fragments+(firstClear?1:0)===16
+          const lastPiece=boss&&firstClear&&fragments===15
           complete(lastPiece)
           if(boss)voice.auto('bossFarewell'+region,'home'+region,...(lastPiece?['ending']:[]))
           else voice.auto('win')
@@ -301,12 +316,15 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
           {tips>1&&<div className="talk">{free?lines.practiceHint:hint} {voice.button(secondHint,'Nghe gợi ý 2')}</div>}
           {!free && <small>Mỗi gợi ý giảm một sao. Có thể chơi lại.</small>}
         </article>
-        <article className={boss?'arena bossArena'+(blocked?' guarded':''):'arena'}>
+        <article className={boss?'arena bossArena'+(blocked&&!countered?' guarded':''):'arena'}>
           <h3>{boss ? '👾 Boss · ' + name : 'Sân robot'}</h3>
           {boss&&<div className="talk villain"><b>{name} · </b>{blocked?lines.blocked:challenges[Math.floor(id/5)]} {voice.button(blocked?'blocked':intro,'Nghe Boss')}</div>}
           {boss&&<div className="talk"><b>CODE BOT · </b>{blocked?retryLine:chapter[1]} {voice.button(blocked?'retryLine':'reply'+region,'Nghe robot')}</div>}
-          <Board {...{ path, goal, boss, color, portrait }} />
-          {boss&&<div className="shieldNote" role="status">{blocked?'Lá chắn đã chặn đòn! Xem kết quả để sửa mã.':'Nộp lời giải đúng để phá lá chắn Boss.'}</div>}
+          <Board region={region} casting={blocked&&!countered} reflected={blocked&&countered} {...{ path, goal, boss, color, portrait }} />
+          {boss&&<div className="shieldNote" role="status">
+            <b style={{color:skills[region][1]}}>{skills[region][2]} {skills[region][0]}</b> · {blocked?(countered?'Đã hóa giải! '+skills[region][6]:'Đòn phản công! Thử câu hỏi bên dưới hoặc sửa mã rồi nộp lại.'):'Nộp lời giải đúng để phá lá chắn Boss.'}
+          </div>}
+          {blocked&&!countered&&<Counter region={region} onGuard={()=>{voice.stop();deflect(true)}}/>}
           <p>
             move_forward() · tiến một ô<br />
             turn_right() · rẽ phải 90°
@@ -366,7 +384,7 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
         <div className="veil victory">
           <Burst/>
           <article className="text-center" role="dialog" aria-label="Kết quả màn chơi">
-            {boss&&<Duel portrait={portrait}/>}
+            {boss&&<Duel region={region} portrait={portrait}/>}
             <Trophy className="mx-auto text-yellow-300" />
             {!assignment && id === lessons.length - 1 && <div className="scene trophy" />}
             <h2>
@@ -397,8 +415,8 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
             >
               Chơi lại
             </button>{' '}
-            <button className="gold" onClick={next}>
-              {assignment ? 'Về lớp học' : id === lessons.length - 1 ? 'Bản đồ' : 'Màn tiếp theo'}
+            <button className="gold" onClick={()=>{voice.stop();next(finale)}}>
+              {assignment ? 'Về lớp học' : finale?'Xem phim kết thúc': id === lessons.length - 1 ? 'Bản đồ' : 'Màn tiếp theo'}
             </button>
           </article>
         </div>

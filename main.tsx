@@ -154,9 +154,9 @@ function App() {
     [zone, select] = useState(-1),
     [id, level] = useState(-1)
   const draftKey = (assignment || 'quest') + ':' + id
-  const [movie,screen]=useState<'start'|'replay'|null>(null)
+  const [movie,screen]=useState<'start'|'replay'|'ending'|number|null>(null)
   const fragments=worlds.filter((_,i)=>p.stars[i*5+4]).length
-  const audioZone=movie?0:page===6?Math.floor(id/5):page===1?zone:-1
+  const audioZone=typeof movie==='number'?movie:movie==='ending'?15:movie?0:page===6?Math.floor(id/5):page===1?zone:-1
   const bossTrack=page===6&&id%5===4
   React.useEffect(()=>{
     mix(audioZone,bossTrack,p.sound,music,effects)
@@ -396,10 +396,14 @@ function App() {
             </article>
           </div>
         )}
-        {movie&&<Prologue portrait={portrait??bot(0,0,p.skin)} volume={p.sound&&automatic?speech:0} start={movie==='start'} close={()=>{
+        {movie!==null&&<Prologue mode={typeof movie==='number'?movie:movie==='ending'?'ending':'opening'} portrait={portrait??bot(0,0,p.skin)} volume={p.sound&&automatic?speech:0} start={movie==='start'} close={()=>{
           localStorage.cqPrologue='seen'
           screen(null)
           if(movie==='start')play(upcoming)
+          else if(page===9){
+            if(typeof movie==='number')play(movie*5)
+            else open(1)
+          }
         }}/>}
         {page === 0 && (
           <>
@@ -420,7 +424,7 @@ function App() {
             </div>
             <div className="saga"><span>✦ Trái Tim Sao · {fragments}/16 mảnh</span>
               <button className="link" onClick={()=>screen('replay')}>▶ Phim mở đầu</button></div>
-            {fragments===16&&<p className="talk">{ending}</p>}
+            {fragments===16&&<div className="talk">{ending} <button onClick={()=>screen('ending')}>Xem phim kết thúc</button></div>}
             <div className="dashboard">
               <div className="stats">
                 <div><Compass/><div><small>Tiến độ</small><b>{count}/{lessons.length} màn</b><progress max={lessons.length} value={count}/></div></div>
@@ -470,7 +474,7 @@ function App() {
               <button onClick={() => select(-1)}>← Bản đồ</button>
               <h2>{worlds[zone]}</h2>
               <div className="zoneBanner" style={scenery(zone)}><img src={portrait??bot(0,0,p.skin)} alt="Robot"/><strong>{topics[zone]}</strong></div>
-              <div className="talk">Chương {zone+1} · {chapters[zone][0]}</div>
+              <div className="talk">Chương {zone+1} · {chapters[zone][0]} <button className="listen" onClick={()=>screen(zone)}>Xem phim chuyển vùng</button></div>
               {lessons.map(
                 ([name], i) =>
                   Math.floor(i / 5) === zone && (
@@ -500,7 +504,13 @@ function App() {
               milestone={!p.stars[id] && milestones.includes(count + 1) ? count + 1 : 0}
               finish={finish}
               assignment={assignment}
-              next={() => (assignment ? open(5) : id === lessons.length - 1 ? open(1) : play(id + 1))}
+              next={(finale:boolean)=>{
+                if(assignment)return open(5)
+                if(finale){open(9);screen('ending');return}
+                if(id===lessons.length-1)return open(1)
+                if(id%5===4){open(9);screen((id+1)/5);return}
+                play(id+1)
+              }}
             />
           </Suspense>
         )}

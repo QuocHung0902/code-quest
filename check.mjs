@@ -51,9 +51,13 @@ try {
       throw e
     }
     console.log('Pass', i + 1)
-    if (i < 79) await click('Màn tiếp theo')
+    if (i < 79) {
+      await click('Màn tiếp theo')
+      if (i%5===4) await click('Bỏ qua')
+    }
   }
   await p.locator('.veil button.gold').click()
+  await click('Bỏ qua')
   await p.reload()
   await p.locator('footer').waitFor()
   assert.match(await p.locator('footer').innerText(), /4000 XP · 240/)

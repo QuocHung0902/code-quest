@@ -1,0 +1,32 @@
+.flight,.credits{position:relative;aspect-ratio:20/9;container-type:inline-size;isolation:isolate;background:radial-gradient(ellipse at 50% 60%,#48469b,#111840 65%,#060e24)}
+.starlight{position:absolute;inset:0;pointer-events:none}
+.starlight i{position:absolute;width:3px;height:3px;border-radius:100%;background:white;animation:twinkle 1.5s infinite alternate}
+.flight .depart,.flight .arrive{position:absolute;width:31%;aspect-ratio:1;top:43%;left:-9%;border-radius:50%;box-shadow:inset -3cqw -4cqw 5cqw #050b36ae,0 0 2cqw var(--tint)}
+.flight .depart{animation:leaveOrbit 4s both}
+.flight .arrive{left:68%;top:10%;animation:newOrbit 4s ease-out both}
+.flight>svg{position:absolute;inset:0}
+.flightBot,.waiting{position:absolute;width:16%;left:10%;top:52%}
+.flightBot{animation:flyAcross 3.3s ease-in-out forwards;filter:drop-shadow(0 0 8px #60e7ff)}
+.flightBot img{display:block;width:100%;animation:floatBot 1.4s infinite}
+.waiting{left:75%;top:28%;animation:welcome 1s 1.35s both}
+.returning{position:absolute;left:46.5%;top:42%;width:7%;translate:var(--x) var(--y);filter:drop-shadow(0 0 5px var(--tint));animation:welcome .45s calc(var(--i)*.09s) backwards}
+.returning span{display:block;font:7cqw/1 sans-serif;color:var(--tint)}
+.reel1 .returning{animation:gather 1.65s calc(var(--i)*.11s) forwards}
+.reel2 .returning{animation:rays 2s both}
+.credits .friend{position:absolute;width:20%;top:26%;left:40%;animation:floatBot 2s infinite}
+.credits .coreStar{position:absolute;inset:0;display:grid;place-items:center;font:28cqw/1 sans-serif;color:#ffdb6b;filter:drop-shadow(0 0 3cqw #ffb441);animation:welcome .85s both}
+.reel1 .coreStar{animation:welcome 1.3s 2.1s both}
+.reel1 .friend{animation:leaveOrbit 2s both}
+.villages{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;opacity:.75}
+.villages div{animation:lightHome 1.4s both}
+.reel4 .villages{opacity:.3}
+.reel4 .friend{top:10%}
+.reel4 strong{position:absolute;left:0;width:100%;text-align:center;bottom:10%;font-size:8cqw;font-style:italic;font-weight:900;text-shadow:0 3px 8px #040a27;animation:welcome .8s both}
+@keyframes flyAcross{0%{transform:rotate(25deg)}50%{transform:translate(26cqw,-17cqw) rotate(14deg)}100%{transform:translate(46cqw,-11cqw)}}
+@keyframes leaveOrbit{to{translate:-30cqw 10cqw;opacity:0}}
+@keyframes newOrbit{from{translate:16cqw -4cqw;scale:.6}}
+@keyframes welcome{from{opacity:0;scale:.2}70%{scale:1.09}to{opacity:1;scale:1}}
+@keyframes gather{to{translate:0 0;opacity:0;rotate:150deg}}
+@keyframes rays{from{translate:0 0;opacity:0}60%{opacity:1}to{opacity:.4}}
+@keyframes lightHome{from{filter:brightness(.12) saturate(.2)}to{filter:brightness(1.15)}}
+@media(prefers-reduced-motion:reduce){.flightBot{translate:26cqw -9cqw}.reel1 .friend{display:none}}

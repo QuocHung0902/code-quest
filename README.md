@@ -133,3 +133,9 @@ Lời thoại tổng hợp bằng Piper với [vi_VN-vais1000-medium](https://hu
 Lần đầu bấm **Bắt đầu chơi** trên trình duyệt mới, phim hoạt hình bốn cảnh sẽ giới thiệu câu chuyện. Chọn **Phim mở đầu** để xem lại. Mỗi Boss đã thắng tương ứng một mảnh sao, kể cả những Boss đã vượt qua trước bản cập nhật. Hai tuyến phiêu lưu và luyện tập có thể hoàn thành theo thứ tự bất kỳ. Đoạn kết xuất hiện khi đã thắng cả 16 Boss.
 
 Lời dẫn và hội thoại trong story.ts dùng cùng giọng Piper được ghi nguồn ở trên. Kiểm thử bằng node story-test.mjs và node voice-test.mjs trên bản xem trước ở cổng 4173.
+
+## Người giữ sao và phim chuyển vùng
+
+Mỗi Boss có tạo hình, chiêu và một câu hỏi phản đòn riêng. Nếu nộp sai, học sinh có thể trả lời câu hỏi để hóa giải chiêu và nhận chỉ dẫn hoặc sửa mã ngay. Phản đòn không thay đổi điểm hay số sao.
+
+Chọn **Màn tiếp theo** sau khi thắng Boss để xem phim chuyển vùng. Trong danh sách màn, chọn **Xem phim chuyển vùng** để xem lại. Khi đủ 16 mảnh, chọn **Xem phim kết thúc** ở màn chiến thắng hoặc trên trang chủ. Các đoạn phim chạy trực tiếp trong trình duyệt. Phần lời mới trong cinema.ts dùng cùng giọng Piper nêu trên.

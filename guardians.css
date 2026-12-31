@@ -1,0 +1,29 @@
+.region .bestiary .enemy{width:64px;flex:none;filter:drop-shadow(0 2px 8px #82d9ff50)}
+.island .foe{width:24%;translate:-50% -82%}
+.counter{padding:12px;margin-top:12px;border:1px solid;border-radius:15px;background:#120f30}
+.counter p{margin:5px 0}
+.counter button{font-family:monospace;margin:4px;padding:9px}
+.spells{position:absolute;inset:0;z-index:3;pointer-events:none}
+.spells i{position:absolute;left:55%;top:66%;font:bold 9cqw/1 monospace;animation:cast 1.1s ease-in both;filter:drop-shadow(0 0 6px currentColor)}
+@keyframes cast{0%{opacity:0;transform:scale(.2)}20%{opacity:1}50%{transform:translate(calc(var(--tx)*.5),calc(var(--ty)*.5 + var(--arc))) rotate(var(--spin))}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.42)}}
+@media(prefers-reduced-motion:reduce){.spells{display:none}}
+.spells:is(.pattern0,.pattern3,.pattern7,.pattern9) i{animation-name:pulseCast}
+.spells:is(.pattern1,.pattern5,.pattern8,.pattern15) i{animation-name:spiralCast}
+.spells:is(.pattern4,.pattern10,.pattern12,.pattern14) i{animation-name:rainCast}
+.spells.reflected i{animation-name:cast;animation-direction:reverse}
+@keyframes pulseCast{
+  0%{opacity:0;scale:.2}
+  30%{opacity:1;scale:1.4}
+  100%{opacity:0;translate:var(--tx) var(--ty);scale:.7}
+}
+@keyframes spiralCast{
+  0%{opacity:0;scale:.2}
+  25%{opacity:1;transform:translate(var(--arc),-1em) rotate(var(--spin))}
+  65%{transform:translate(calc(var(--tx) - var(--arc)),calc(var(--ty) + 1em)) rotate(280deg)}
+  100%{opacity:0;transform:translate(var(--tx),var(--ty))}
+}
+@keyframes rainCast{
+  0%{opacity:0;scale:.4}
+  45%{opacity:1;translate:calc(var(--tx) + var(--arc)*.35) -5em}
+  100%{opacity:0;translate:var(--tx) var(--ty);rotate:var(--spin)}
+}

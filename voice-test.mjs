@@ -77,7 +77,7 @@ try{
  console.log('PASS Vietnamese greeting, task, both hints, replay, mute, manual Boss, navigation')
  if(!process.env.GAME_URL||process.env.CHECK_AUDIO){
   const files=readdirSync('public/voice').filter(f=>f.endsWith('.mp3'))
-  assert.equal(files.length,254)
+  assert.equal(files.length,274)
   const decoded=await p.evaluate(async files=>{
     const ctx=new AudioContext()
     const durations=[]

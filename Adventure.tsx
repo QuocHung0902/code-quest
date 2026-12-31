@@ -1,3 +1,4 @@
+import {Guardian,skills} from './Guardians'
 import React, {useState} from 'react'
 import { LockKeyhole, Star, Play, Check, Shield } from 'lucide-react'
 import {lessons,worlds,topics} from './lessons'
@@ -53,7 +54,7 @@ export function Journey({stars,limit,portrait,route,enter}:{
       <h3>{worlds[spot]}</h3>
       <p>{topics[spot]}</p>
       <div><Star/> {progress.reduce((a,b)=>a+(b||0),0)}/15 sao · {progress.filter(Boolean).length}/5 màn</div>
-      <div><Shield/> Boss · {lessons[spot*5+4][0]}</div>
+      <div className="bestiary"><Guardian region={spot}/><span>{lessons[spot*5+4][0]}<small>{skills[spot][0]}</small></span></div>
       {locked?<small className="unlock"><LockKeyhole/>Vượt Boss ở {worlds[spot-1]} để mở</small>:
         <button className="gold" onClick={()=>enter(spot)}><Play fill="currentColor"/> Vào vùng</button>}
     </div>
@@ -69,19 +70,8 @@ export function Burst(){
   </div>
 }
 
-export function Enemy(){
-  return <svg viewBox="0 0 100 90" className="enemy" aria-hidden="true">
-    <path d="M23 46Q3 27 4 5L33 22H67L96 5Q97 27 77 46" fill="#ffad50" stroke="#ffdf81" strokeWidth="4"/>
-    <path d="M12 37L32 16H68L88 37V62L71 80H29L12 62Z" fill="#7342ce" stroke="#dc94ff" strokeWidth="4"/>
-    <path d="M19 40L29 32H71L81 40V60L66 69H34L19 60Z" fill="#250e42"/>
-    <path d="M26 40L45 48L41 55H30ZM74 40L55 48L59 55H70Z" fill="#ff516e" stroke="#ffa493" strokeWidth="2"/>
-    <path d="M40 65L45 61L50 65L55 61L60 65" fill="none" stroke="white" strokeWidth="3"/>
-    <path d="M50 4L59 17L50 28L41 17Z" fill="#ff68ab" stroke="#ffdbeb" strokeWidth="3"/>
-  </svg>
-}
-
-export function Duel({portrait}:{portrait:string}){
+export function Duel({portrait,region}:{portrait:string;region:number}){
   return <div className="duelFX" aria-label="Robot phá lá chắn Boss">
-    <img src={portrait} alt="Robot"/><i/><div><Enemy/></div><b/>
+    <img src={portrait} alt="Robot"/><i/><div><Guardian region={region}/></div><b/>
   </div>
 }

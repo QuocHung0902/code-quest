@@ -1,9 +1,12 @@
+import {Voyage,Finale} from './StoryScenes'
+import {voyages,epilogue} from './cinema'
+import {worlds} from './lessons'
 import React,{useEffect,useRef,useState} from 'react'
 import {opening} from './story'
 import {narrationVolume} from './soundtrack'
 import './story.css'
 
-type Props={portrait:string; volume:number; start:boolean; close:()=>void}
+type Props={mode?:'opening'|'ending'|number;portrait:string; volume:number; start:boolean; close:()=>void}
 const titles=['Trái Tim Sao','Đêm vỡ sao','Những người giữ sao','Lệnh đầu tiên']
 
 function Sky({scene,portrait}:{scene:number;portrait:string}){
@@ -42,9 +45,14 @@ function Sky({scene,portrait}:{scene:number;portrait:string}){
   </div>
 }
 
-export default function Prologue({portrait,volume,start,close}:Props){
+export default function Prologue({mode='opening',portrait,volume,start,close}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const [scene,go]=useState(0),[paused,pause]=useState(false),[silent,mute]=useState(!volume)
+  const travel=typeof mode==='number'
+  const ending=mode==='ending'
+  const total=travel?1:ending?epilogue.length:opening.length
+  const label=travel?'Chuyển vùng':ending?'Phim kết thúc':'Phim mở đầu'
+  const audio=travel?'voyage'+mode:ending?(scene===2?'ending':'finale'+scene):'film'+scene
   const latest=useRef(close)
   latest.current=close
   useEffect(()=>{
@@ -56,11 +64,11 @@ export default function Prologue({portrait,volume,start,close}:Props){
   },[])
   useEffect(()=>{
     if(paused)return
-    const clip=new Audio('./voice/film'+scene+'.mp3')
+    const clip=new Audio('./voice/'+audio+'.mp3')
     let alive=true, timer=0
     function advance(){
       if(!alive)return
-      if(scene===3)latest.current()
+      if(scene===total-1)latest.current()
       else go(scene+1)
     }
     function fallback(){
@@ -78,17 +86,18 @@ export default function Prologue({portrait,volume,start,close}:Props){
     }
     return ()=>{alive=false;clearTimeout(timer);clip.pause();narrationVolume(false)}
   },[scene,paused,silent,volume])
-  return <dialog ref={dialog} className={'movie'+(paused?' paused':'')} aria-label="Phim mở đầu" onCancel={e=>{e.preventDefault();close()}}>
-    <Sky key={scene} scene={scene} portrait={portrait}/>
+  return <dialog ref={dialog} className={'movie'+(paused?' paused':'')} aria-label={label} onCancel={e=>{e.preventDefault();close()}}>
+    {travel?<Voyage region={mode} portrait={portrait}/>:ending?<Finale key={scene} scene={scene} portrait={portrait}/>:<Sky key={scene} scene={scene} portrait={portrait}/>}
+
     <div className="movieText">
-      <small>CODE QUEST　 /　 0{scene+1}　·　04</small>
-      <h2>{titles[scene]}</h2>
-      <p aria-live="polite">{opening[scene]}</p>
+      <small>CODE QUEST　 /　 {travel?'VÙNG '+(mode+1):'0'+(scene+1)+'　·　0'+total}</small>
+      <h2>{travel?worlds[mode]:ending?epilogue[scene][0]:titles[scene]}</h2>
+      <p aria-live="polite">{travel?voyages[mode]:ending?epilogue[scene][1]:opening[scene]}</p>
       <div className="movieButtons">
         <button onClick={()=>pause(!paused)}>{paused?'Phát lại cảnh':'Tạm dừng'}</button>
         {!!volume&&<button onClick={()=>mute(!silent)}>{silent?'Bật tiếng':'Tắt tiếng'}</button>}
         <button className="link" onClick={close}>Bỏ qua</button>
-        <button className="gold" onClick={()=>{pause(false);scene<3?go(scene+1):close()}}>{scene<3?'Cảnh tiếp':start?'Vào game':'Đóng phim'}</button>
+        <button className="gold" onClick={()=>{pause(false);scene<total-1?go(scene+1):close()}}>{scene<total-1?'Cảnh tiếp':start?'Vào game':travel?'Đến nơi':'Đóng phim'}</button>
       </div>
     </div>
   </dialog>
