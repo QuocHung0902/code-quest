@@ -71,7 +71,7 @@ try {
   await Promise.all([0,2,4,6].map(i=>submit(players[i],'print(int(input())+int(input()))')))
   await t.locator('.cupRow').filter({hasText:'10/20 điểm'}).nth(3).waitFor()
   await click(t,'Bắt đầu bán kết')
-  await t.getByText('Bán kết 2',{exact:true}).waitFor()
+  await t.getByRole('heading',{name:'Bán kết 2',exact:true}).waitFor()
   await click(t,'Bắt đầu chung kết')
   await t.getByText('Trao cúp và huy chương',{exact:true}).waitFor()
   const team=Number((await t.locator('.cupRow').first().innerText()).match(/Club(\d)/)[1])

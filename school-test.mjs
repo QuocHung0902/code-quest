@@ -18,6 +18,7 @@ await db.exec(readFileSync('supabase/migrations/20261231135934_robot_equipment.s
 await db.exec(readFileSync('supabase/migrations/20261231140649_team_raids.sql','utf8'))
 await db.exec(readFileSync('supabase/migrations/20261231144043_team_tournaments.sql','utf8'))
 await db.exec(readFileSync('supabase/migrations/20261231152328_championship.sql','utf8'))
+await db.exec(readFileSync('supabase/migrations/20261231155725_interclass.sql','utf8'))
 await db.exec('set role anon')
 await assert.rejects(db.query("select public.codequest('load')"), /permission denied/)
 await db.exec('set role authenticated')
@@ -45,15 +46,16 @@ async function duel(i, op, params = {}) {
   ).rows[0].result
 }
 async function raid(i,op,args={}){
+ if(op==='join'||op==='cup_join')await new Promise(resolve=>setTimeout(resolve,5))
  await db.query("select set_config('test.uid',$1,false)",[people[i]])
  return (await db.query('select public.team_raid($1,$2::jsonb) as r',[op,JSON.stringify({room,...args})])).rows[0].r
 }
-async function raidJudge(i,g,outputs,slot=i-2){
+async function raidJudge(i,g,outputs,slot=i-2,classId=room){
  await db.query("select set_config('test.uid',$1,false)",[people[i]])
  await db.exec('set role service_role')
  try{
   return (await db.query('select public.judge_submission($1,$2,$3) as r',[people[i],
-   JSON.stringify({game:g,room,index:slot,source:'print(0)'}),
+   JSON.stringify({game:g,room:classId,index:slot,source:'print(0)'}),
    outputs&&JSON.stringify(outputs.map(output=>({output,error:''})))])).rows[0].r
  }finally{await db.exec('set role authenticated').catch(e=>{if(e.code!=='25P02')throw e})}
 }
@@ -164,6 +166,72 @@ assert.deepEqual((await board()).teams.filter(t=>t.medal).map(t=>t.medal),[1,2,3
 console.log('PASS multi-round tournament, advancement, locked old rounds and unique medal payouts')
 
 await db.exec('rollback')
+}
+{
+await db.exec('begin')
+await rpc(1,'create',{title:'8B'})
+const [guestClass]=await rpc(1,'rooms')
+const guestRaid=(i,op,params={})=>raid(i,op,{room:guestClass.id,...params})
+for(let i=6;i<10;i++){
+ if(i>6)await rpc(i,'init',{name:'User'+i,teacher:false})
+ await rpc(i,'join',{code:guestClass.code})
+}
+const series=await raid(0,'cup_create',{...setup,inter:true})
+await raid(0,'cup_invite',{cup:series,code:guestClass.code})
+assert.equal((await guestRaid(1,'cup_inbox'))[0].id,series)
+assert.equal((await guestRaid(6,'cup_list')).length,0)
+await db.exec('savepoint blocked')
+await assert.rejects(guestRaid(6,'cup_reply',{cup:series,accept:true}),/denied/)
+await db.exec('rollback to savepoint blocked')
+await guestRaid(1,'cup_reply',{cup:series,accept:true})
+assert.equal((await guestRaid(6,'cup_list'))[0].id,series)
+await db.exec('savepoint blocked')
+await assert.rejects(guestRaid(1,'cup_start',{cup:series}),/denied/)
+await db.exec('rollback to savepoint blocked')
+const board=()=>raid(0,'cup_state',{cup:series})
+for(let i=2;i<10;i+=2){
+ const name='Team'+i
+ await (i>=6?guestRaid:raid)(i,'cup_team',{cup:series,name})
+ await (i>=6?guestRaid:raid)(i+1,'cup_join',{cup:series,game:(await board()).teams.find(t=>t.name===name).id})
+}
+assert.equal((await board()).teams.filter(t=>!t.local&&t.players==='Đội khách').length,2)
+await raid(0,'cup_start',{cup:series})
+const groups=(await board()).teams
+assert.deepEqual(groups.map(t=>t.pool),[1,1,2,2])
+await db.exec('savepoint check_error')
+await assert.rejects(raid(2,'cup_next',{cup:series,stage:1}),/closed/)
+await db.exec('rollback to savepoint check_error')
+for(let i=2;i<10;i+=2)await raidJudge(i,groups.find(t=>t.name==='Team'+i).id,['5','-4','0','32'],0,i>=6?guestClass.id:room)
+await raid(0,'cup_next',{cup:series,stage:1})
+await db.exec('savepoint check_error')
+await assert.rejects(raid(0,'cup_next',{cup:series,stage:1}),/closed/)
+await db.exec('rollback to savepoint check_error')
+await db.exec('savepoint check_error')
+await assert.rejects(raidJudge(3,groups.find(t=>t.name==='Team2').id,['CHAN','LE','CHAN','LE']),/closed/)
+await db.exec('rollback to savepoint check_error')
+assert.equal((await board()).teams.filter(t=>t.leg===2).length,4)
+await raid(0,'cup_next',{cup:series,stage:2})
+const finals=(await board()).teams.filter(t=>t.leg===3)
+assert.equal(finals.length,2)
+await db.exec('savepoint check_error')
+await assert.rejects(raid(0,'cup_award',{cup:series,stage:3}),/empty_final/)
+await db.exec('rollback to savepoint check_error')
+const winner=Number(finals[1].name.slice(4))
+const beforePrize=(await rpc(winner,'load')).gold
+await raidJudge(winner,finals[1].id,["YES","NO","NO","YES"],0,winner>=6?guestClass.id:room)
+await raid(0,'cup_award',{cup:series,stage:3})
+await db.exec('savepoint check_error')
+await assert.rejects(raid(0,'cup_award',{cup:series,stage:3}),/closed/)
+await db.exec('rollback to savepoint check_error')
+assert.equal((await rpc(winner,'load')).gold,beforePrize+50)
+assert.deepEqual((await board()).teams.filter(t=>t.medal).map(t=>t.medal),[1,2,3,3])
+
+const tables=await guestRaid(6,'cup_school')
+assert.equal(tables[0].rows.length,2)
+assert.equal(tables[0].history[0].name,'Team'+winner)
+assert.equal(tables[0].rows.reduce((sum,t)=>sum+t.points,0),10)
+await db.exec('rollback')
+console.log('PASS invitation, cross-class judging, medals, school totals and history')
 }
 const lost=await raid(4,'create',{boss:2})
 await raid(5,'join',{game:lost})

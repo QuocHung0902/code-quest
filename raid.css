@@ -47,3 +47,17 @@
 .podium div:first-of-type{border:2px solid #ffd577;color:#ffe589}
 .podium small{display:block;color:#b8fff3}
 .cup summary{cursor:pointer}
+.league,.inviteCard,.tree{background:#0b1b38b8;padding:12px;border-radius:15px;margin:12px 0;border:1px solid #477492}
+.inviteCard input{flex:1;min-width:110px}
+.leagueRow{display:grid;grid-template-columns:auto 1fr repeat(3,10%) auto;gap:5px;padding:9px 2px;border-bottom:1px solid #385277;text-align:center;font-size:clamp(12px,2vw,16px)}
+.leagueRow.mine,.advanced,.champion{color:#76f7cf}
+.bracket{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center;font-size:clamp(12px,2vw,16px)}
+.bracket>div{min-width:0;position:relative}
+.matchCard{position:relative;background:linear-gradient(145deg,#243962,#211e46);border:1px solid #6788aa;border-radius:12px;margin:14px 0;padding:8px}
+.matchCard>b,.champion{color:#ffdc74}
+.matchCard>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #697ca566;margin-top:6px;padding-top:6px;gap:5px}
+.matchCard small{display:block;color:#b3c7ee}
+.bracket>div:first-child{display:grid;grid-template-rows:1fr 1fr}
+.bracket>div:first-child:after{content:'';position:absolute;top:25%;bottom:25%;left:100%;width:13px;border:2px solid #60dbd0;border-left:0;border-radius:0 8px 8px 0}
+.bracket>div+div:before{content:'';position:absolute;right:100%;top:50%;width:14px;border-top:2px solid #60dbd0}
+.champion{position:absolute;top:97%;width:100%;text-align:center;left:0}

@@ -1,3 +1,4 @@
+import type {Invite,League} from './SchoolLeague'
 import Tournament,{type Cup} from './Tournament'
 import React,{useState,useEffect,useRef} from 'react'
 import {ShieldCheck,Users,RefreshCw} from 'lucide-react'
@@ -19,6 +20,7 @@ const bossName=(n:number)=>lessons[n*5+4][0]
 const difficulty=(n:number)=>Math.floor(n*3/16)
 const tier=(n:number)=>['Cơ bản','Vận dụng','Thử thách'][difficulty(n)]
 const errors:Record<string,string>={
+ invalid_class:'Mã lớp không hợp lệ hoặc trùng lớp chủ nhà.',invited:'Đã gửi lời mời cho lớp này.',two_classes:'Cần đội thi từ ít nhất hai lớp.',
  empty_final:'Chung kết cần có đội ghi điểm để trao cúp.',roster:'Đội đi tiếp thiếu thành viên.',four:'Giải nhiều vòng cần ít nhất 4 đội.',
  already:'Bạn đã có tổ đội. Hãy quay lại phòng đang mở.',teams:'Cần ít nhất hai đội đủ người.',duplicate:'Tên đội đã được dùng.',full:'Đội đã đủ người.',
  closed:'Trận đấu đã kết thúc.',denied:'Phòng đã thay đổi hoặc bạn không còn quyền tham gia.',
@@ -27,6 +29,7 @@ const errors:Record<string,string>={
 export default function Raid({room,teacher,back,refreshGold}:{
  room:{id:string;title:string};teacher:boolean;back:()=>void;refreshGold:()=>void
 }){
+ const [inbox,setInbox]=useState<Invite[]>([]),[leagues,setLeagues]=useState<League[]>([])
  const [cup,setCup]=useState(''),[cups,setCups]=useState<Cup[]>([]),[event,setEvent]=useState<Cup|null>(null)
  function enter(id:string){setCup(id);setEvent(null);open('')}
  const [game,select]=useState(''),[boss,choose]=useState(0)
@@ -57,13 +60,13 @@ export default function Raid({room,teacher,back,refreshGold}:{
  }
  useEffect(()=>{
    let timer=0
-   const c=db.channel('raid-'+room.id)
+   const c=db.channel(cup?'cup-'+cup:'raid-'+room.id)
    channel.current=c
    c.on('broadcast',{event:'change'},()=>{
      if(!timer)timer=window.setTimeout(()=>{timer=0;refresh()},200)
    }).subscribe(s=>signal(s==='SUBSCRIBED'))
    return ()=>{clearTimeout(timer);channel.current=null;void db.removeChannel(c)}
- },[room.id])
+ },[room.id,cup])
  useEffect(()=>{
    let active=true,timer=0
    async function load(){
@@ -76,14 +79,14 @@ export default function Raid({room,teacher,back,refreshGold}:{
          current.deadline=performance.now()+Date.parse(clock.ends)-Date.parse(clock.now)
          if(current.awarded&&!teacher&&paid.current!==cup){paid.current=cup;refreshGold()}
          setEvent(current)
-         const id=current.phase==='waiting'?'':current.teams.find(t=>t.leg===current.stage&&t.joined)?.id||''
+         const id=current.phase==='waiting'?'':current.teams.find(t=>t.leg===current.stage&&t.local&&t.joined)?.id||''
          if(id!==game){open(id);return}
          if(game)data=await api('state')
        }else if(game)data=await api('state')
        else{
-         const [rooms,events]=await Promise.all([api('list'),api('cup_list')])
+         const [rooms,events,invites,tables]=await Promise.all([api('list'),api('cup_list'),teacher?api('cup_inbox'):[],api('cup_school')])
          if(!active)return
-         setCups(events);data=rooms
+         setInbox(invites);setLeagues(tables);setCups(events);data=rooms
        }
        if(!active)return
        if(game){
@@ -123,7 +126,7 @@ export default function Raid({room,teacher,back,refreshGold}:{
    {offline&&<p role="alert">Kết nối gián đoạn. Đang thử lại, dữ liệu có thể cũ.</p>}
    {error&&<p role="alert">{error}</p>}
    {!ready&&!offline&&<p>Đang tải tổ đội…</p>}
-   {(!cup&&!game||event)&&<Tournament {...{teacher,busy,cups,event,enter,action,refresh}} label={i=>bossName(i)+' · '+tier(i)}/>}
+   {(!cup&&!game||event)&&<Tournament {...{inbox,leagues,teacher,busy,cups,event,enter,action,refresh}} label={i=>bossName(i)+' · '+tier(i)}/>}
    {!game&&!cup&&<>
      <article>
        <h3>Lập đội 2–4 học sinh</h3>
