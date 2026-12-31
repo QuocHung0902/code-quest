@@ -1,0 +1,50 @@
+.forge{margin-bottom:22px;background:radial-gradient(circle at top right,#233a71,transparent 50%),#111e40}
+.bench,.meters>div>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bench{margin-bottom:8px}
+.bench h3{margin:0}
+.bench strong,.coreWon{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:12px;background:#443869;color:#ffdf78;font-size:14px}
+.forgeGrid,.skillRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 0}
+.forgeGrid>div{padding:16px;border:1px solid #395581;background:#0b1432b0;border-radius:16px}
+.forgeGrid h3{font-size:17px;margin:0 0 6px}
+.forgeGrid svg,.skillRow svg{color:#68daff}
+.forgeGrid>div:nth-child(2) svg,.skillRow button:nth-child(1) svg{color:#ffad65}
+.forgeGrid>div:nth-child(3) svg,.skillRow button:nth-child(3) svg{color:#65f4bd}
+.forgeGrid p{margin:10px 0}
+.forgeGrid b{color:#74efce}
+.forgeGrid button:enabled{background:#235078;color:#adfbff}
+.pips,.meters{display:flex;gap:5px}
+.pips i{height:6px;flex:1;border-radius:4px;background:#2b385a;margin-top:8px}
+.pips .charged{background:#68e9fc;box-shadow:0 0 10px #68e9fc6b}
+.meters{gap:14px;margin:12px 0;align-items:end;text-align:left}
+.meters>div{flex:1;min-width:0}
+.meters b,.meters span{font-size:12px;color:#dcfcff}
+.meters span{font-variant-numeric:tabular-nums}
+.meters b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meters [role=meter]{height:13px;margin-top:5px;border-radius:7px;border:2px solid #050c24;background:#08122e;overflow:hidden}
+.meters i{height:100%;display:block;transition:width .55s ease-out;background:linear-gradient(90deg,#14b09e,#70ffc0)}
+.bossLife i{background:linear-gradient(90deg,#d03b7f,#ff8865)}
+.victory .bossLife i{animation:breakHP .55s .58s backwards}
+@keyframes breakHP{from{width:100%}}
+.skills,.reboot{padding:12px;background:#081330aa;border:1px solid #415385;border-radius:15px;font-size:13px;margin-bottom:10px}
+.skills strong{color:#ffe47c}
+.skills [role=status]{color:#9df6f9;margin:10px 0 4px}
+.skills small{font-size:12px}
+.skillRow{margin:0;gap:6px}
+.skillRow button{padding:9px 1px;flex-direction:column;gap:3px;font-size:13px;background:linear-gradient(#304576,#1a2b54);border:1px solid #4d6697}
+.skillRow button:disabled{opacity:.48}
+.impact,.forcefield{position:absolute;pointer-events:none;z-index:4}
+.impact{inset:0}
+.impact svg{width:100%;height:100%;overflow:visible}
+.impact path{stroke:#c8faff;stroke-width:6;stroke-linecap:round;filter:drop-shadow(0 0 6px #31c7ff);stroke-dasharray:1;animation:laser .52s both}
+@keyframes laser{from{stroke-dashoffset:1}55%{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
+.impact>div{position:absolute;translate:-50% -50%;color:#ffda6c}
+.impact.wound>div{color:#ff9b9b}
+.impact:is(.repair,.counter)>div{color:#77ffcc}
+.impact b{position:absolute;font-size:6cqw;white-space:nowrap;text-shadow:1px 2px 4px #020619;animation:points 1.45s .16s both}
+.impact i{position:absolute;width:1cqw;height:4cqw;border-radius:8px;background:currentColor;box-shadow:0 0 10px currentColor;animation:shower .65s .18s both}
+.forcefield{translate:-50% -50%;width:25%;aspect-ratio:1;border:2px solid #8cefff;box-shadow:0 0 14px #50c5fa,inset 0 0 18px #38d5ff;border-radius:50%;animation:safe 1.3s infinite alternate}
+@keyframes safe{to{scale:1.08;box-shadow:0 0 24px #70c7fa,inset 0 0 22px #42d9ff}}
+@keyframes points{from{opacity:0;transform:translate(-50%,0)}20%,70%{opacity:1}to{opacity:0;transform:translate(-50%,-17cqw)}}
+@keyframes shower{from{opacity:0;transform:translateY(-3cqw)}25%{opacity:1}to{opacity:0;transform:translateY(-16cqw) scale(.2)}}
+@media(max-width:850px){.forgeGrid{grid-template-columns:1fr}.bench h3{font-size:16px}.bench strong{font-size:12px}.skillRow button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.impact{display:none}.forcefield,.victory .bossLife i{animation:none!important}}

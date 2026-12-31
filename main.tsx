@@ -1,3 +1,4 @@
+import {Workshop,cores,parts} from './Battle'
 import Prologue from './Prologue'
 import {chapters,ending} from './story'
 import {cue,mix,titles,unlock} from './soundtrack'
@@ -88,9 +89,20 @@ function App() {
       set((prev: any) => ({ ...current, sound: prev.sound }))
       if (op === 'checkin')
         notify('Đã điểm danh · ' + current.gold + ' vàng · ' + current.crystals + ' pha lê')
+      if (op === 'upgrade') notify(parts[args.slot]+' · Cấp '+current.equipment[args.slot])
       if (op === 'redeem') notify('Đã trang bị phụ kiện!')
       retry.current = null
     } catch (e: any) {
+      if(op==='upgrade'){
+        // Another device may have spent the last core or the response may have been lost.
+        const saved=await rpc('load').catch(()=>null)
+        if(saved){
+          set((prev:any)=>({...saved,sound:prev.sound}))
+          notify(saved.equipment[args.slot]>=args.rank?'Đã đồng bộ trang bị.':'Chưa nâng cấp. Đã cập nhật số lõi hiện có.')
+          retry.current=null
+          return
+        }
+      }
       retry.current = () => sync(op, args)
       warn(e.message)
     } finally {
@@ -178,6 +190,16 @@ function App() {
     portrait = p.look != null ? bot(p.look, p.hat || 0, p.skin) : undefined,
     xp = count * 50,
     stars = p.stars.reduce((a: number, b: number) => a + b, 0)
+  const equipment:number[]=p.equipment??[0,0,0]
+  function upgrade(slot:number){
+    if(cores(count,equipment)<1||equipment[slot]>=5)return
+    const rank=equipment[slot]+1
+    if(online)void sync('upgrade',{slot,rank})
+    else {
+      save({equipment:equipment.map((v,i)=>i===slot?rank:v)})
+      notify(parts[slot]+' · Cấp '+rank)
+    }
+  }
   function open(i: number) {
     select(-1)
     if(i!==1 || page!==1){ filter(0); find('') }
@@ -498,6 +520,8 @@ function App() {
               back={()=>{if(assignment)open(5);else{open(1);select(Math.floor(id/5))}}}
               id={id}
               color={colors[p.skin]}
+              equipment={equipment}
+              newCore={!p.stars[id]&&count<70&&(count+1)%5===0}
               fragments={fragments}
               firstClear={!p.stars[id]}
               portrait={portrait??bot(0,0,p.skin)}
@@ -517,6 +541,7 @@ function App() {
         {page === 3 && (
           <>
             <h2>Cửa hàng & kho robot</h2>
+            <Workshop gear={equipment} count={count} upgrade={upgrade}/>
             <button onClick={() => open(8)}>Đổi pha lê lấy phụ kiện</button>
             <p>Hoàn thành màn mới để nhận 10 vàng. Màu đã chọn sẽ hiện trên sân robot.</p>
             <div className="cards">

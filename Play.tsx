@@ -1,3 +1,4 @@
+import {useBattle,Meters,Skills,Impact} from './Battle'
 import {chapters,ending,retryLine} from './story'
 import {useNarration} from './Narration'
 import {challenges,lines} from './dialogue'
@@ -50,7 +51,7 @@ function track(s: string) {
   }
   return { x, y, d, hit }
 }
-function Board({ region,casting,reflected, path, goal, boss, portrait }: any) {
+function Board({ battle,region,casting,reflected, path, goal, boss, portrait }: any) {
   const r=track(path),g=track(goal)
   const place=(x:number,y:number)=>({left:(222+(x-y)*53)/5+'%',top:(104+(x+y)*28)/3.95+'%'})
   const ref = useRef<HTMLCanvasElement>(null)
@@ -85,6 +86,7 @@ function Board({ region,casting,reflected, path, goal, boss, portrait }: any) {
   }, [boss])
   return <div className="island">
     <canvas width="500" height="395" ref={ref}/>
+    {boss&&<Impact battle={battle} x={r.x} y={r.y}/>}
     {boss&&<div className="foe"><Guardian region={region}/></div>}
     {goal&&<span className="token" style={place(g.x,g.y)}>🪙</span>}
     {(casting||reflected)&&<div key={reflected?'return':'attack'} aria-hidden="true" className={'spells pattern'+region+(reflected?' reflected':'')}>{Array.from({length:6},(_,i)=><i key={i} style={{
@@ -98,7 +100,7 @@ function Board({ region,casting,reflected, path, goal, boss, portrait }: any) {
     </div>
   </div>
 }
-export default function Game({ fragments, speech, automatic, firstClear, initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
+export default function Game({ equipment,newCore,fragments, speech, automatic, firstClear, initial, onDraft, back, id, finish, next, color, assignment, portrait, milestone }: any) {
   const tests = (id >= 50 ? extraCases[id - 50] : fixtures[id - 15]) ?? []
   const [countered,deflect]=useState(false)
   const [blocked,block]=useState(false)
@@ -117,6 +119,17 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
   const voice=useNarration(speech,automatic)
   const mission=free?'practice':'task'+id
   const region=Math.floor(id/5)
+  const battle=useBattle(Math.max(0,region),equipment)
+  const [coreWon,setCore]=useState(false)
+  function restart(){
+    voice.stop()
+    battle.act('idle')
+    walk('')
+    block(false)
+    deflect(false)
+    show('Robot đã sẵn sàng. Mã của bạn vẫn còn.')
+    cue('repair')
+  }
   const intro='boss'+region
   const chapter=chapters[region]
   const [finale,complete]=useState(false)
@@ -149,12 +162,14 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
     show(msg)
   }
   function strike(){
+    battle.act('wound')
     block(true)
     deflect(false)
     cue('shield')
     voice.auto('blocked','retryLine')
   }
   function execute(submit: boolean) {
+    if(boss&&submit&&!battle.hp)return
     clear()
     voice.stop()
     block(false)
@@ -239,6 +254,8 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
         )
         if (submit && boss && wrong) strike()
         if (submit && !wrong && !free) {
+          if(boss)battle.act('finish')
+          setCore(newCore)
           cue(boss?'boss':'clear')
           const lastPiece=boss&&firstClear&&fragments===15
           complete(lastPiece)
@@ -320,11 +337,13 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
           <h3>{boss ? '👾 Boss · ' + name : 'Sân robot'}</h3>
           {boss&&<div className="talk villain"><b>{name} · </b>{blocked?lines.blocked:challenges[Math.floor(id/5)]} {voice.button(blocked?'blocked':intro,'Nghe Boss')}</div>}
           {boss&&<div className="talk"><b>CODE BOT · </b>{blocked?retryLine:chapter[1]} {voice.button(blocked?'retryLine':'reply'+region,'Nghe robot')}</div>}
-          <Board region={region} casting={blocked&&!countered} reflected={blocked&&countered} {...{ path, goal, boss, color, portrait }} />
-          {boss&&<div className="shieldNote" role="status">
+          {boss&&<Meters battle={battle} name={name}/>}
+          <Board battle={battle} region={region} casting={blocked&&!countered} reflected={blocked&&countered} {...{ path, goal, boss, color, portrait }} />
+          {boss&&<Skills battle={battle} busy={busy} restart={restart}/>}
+          {boss&&battle.hp>0&&<div className="shieldNote" role="status">
             <b style={{color:skills[region][1]}}>{skills[region][2]} {skills[region][0]}</b> · {blocked?(countered?'Đã hóa giải! '+skills[region][6]:'Đòn phản công! Thử câu hỏi bên dưới hoặc sửa mã rồi nộp lại.'):'Nộp lời giải đúng để phá lá chắn Boss.'}
           </div>}
-          {blocked&&!countered&&<Counter region={region} onGuard={()=>{voice.stop();deflect(true)}}/>}
+          {blocked&&!countered&&battle.hp>0&&<Counter region={region} onGuard={()=>{voice.stop();battle.act('counter');deflect(true)}}/>}
           <p>
             move_forward() · tiến một ô<br />
             turn_right() · rẽ phải 90°
@@ -370,8 +389,8 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
               Dừng
             </button>
             {!free && (
-              <button className="gold" disabled={busy} onClick={() => execute(true)}>
-                Nộp bài
+              <button className="gold" disabled={busy} onClick={() => boss&&!battle.hp?restart():execute(true)}>
+                {boss&&!battle.hp?'Hồi sinh robot':'Nộp bài'}
               </button>
             )}
           </div>
@@ -384,6 +403,7 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
         <div className="veil victory">
           <Burst/>
           <article className="text-center" role="dialog" aria-label="Kết quả màn chơi">
+            {boss&&<Meters battle={battle} name={name}/>}
             {boss&&<Duel region={region} portrait={portrait}/>}
             <Trophy className="mx-auto text-yellow-300" />
             {!assignment && id === lessons.length - 1 && <div className="scene trophy" />}
@@ -403,11 +423,15 @@ export default function Game({ fragments, speech, automatic, firstClear, initial
             </div>:<div className="talk">{lines.win} {voice.button('win','Nghe lại')}</div>}
             {!boss&&<p>{info}</p>}
             {bonus > 0 && <h3 className="justify-center text-cyan-300">Mốc {bonus} màn · +3 💎</h3>}
+            {coreWon&&<strong className="coreWon">⬡ +1 lõi · Nâng cấp tại Cửa hàng</strong>}
             {earned?<div className="loot"><b>⚡ +50 XP</b><b>🪙 +10 vàng</b></div>:<p>Đã lưu kết quả chơi lại</p>}
             <button
               onClick={() => {
                 voice.stop()
                 block(false)
+                battle.act('idle')
+                deflect(false)
+                walk('')
                 if(boss)voice.auto(intro,'reply'+region,mission)
                 win(0)
                 tell(0)

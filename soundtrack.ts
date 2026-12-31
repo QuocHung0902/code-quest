@@ -21,7 +21,7 @@ const scores:Score[]=[
  ['Chuyến tàu sao',60,110,major,'05312034','0.25..7.4.6..21.',2,3],
 ]
 export const titles=scores.map(s=>s[0])
-type Cue='tap'|'step'|'turn'|'hit'|'shield'|'boss'|'clear'|'reward'
+type Cue='blast'|'repair'|'barrier'|'tap'|'step'|'turn'|'hit'|'shield'|'boss'|'clear'|'reward'
 let compressor:DynamicsCompressorNode
 let ctx:AudioContext, music:GainNode, effects:GainNode, track:GainNode|undefined
 let index=-1, combat=false, enabled=false, bg=0, fx=0, timer=0, next=0, tick=0
@@ -131,6 +131,9 @@ export function cue(kind:Cue){
   const now=ctx.currentTime
   const play=(offset:number,hz:number,duration:number,amp:number,end=hz,wave:OscillatorType='sine')=>
     voice(effects,now+offset,hz,duration,amp,wave,end)
+  if(kind==='blast')return play(0,1250,.31,.24,94,'triangle')
+  if(kind==='barrier')return play(0,240,.36,.19,870)
+  if(kind==='repair')return play(0,420,.45,.17,1200,'triangle')
   if(kind==='tap')return play(0,510,.075,.09,680)
   if(kind==='step'){
     play(0,330,.09,.18,610,'triangle')

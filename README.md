@@ -139,3 +139,11 @@ Lời dẫn và hội thoại trong story.ts dùng cùng giọng Piper được 
 Mỗi Boss có tạo hình, chiêu và một câu hỏi phản đòn riêng. Nếu nộp sai, học sinh có thể trả lời câu hỏi để hóa giải chiêu và nhận chỉ dẫn hoặc sửa mã ngay. Phản đòn không thay đổi điểm hay số sao.
 
 Chọn **Màn tiếp theo** sau khi thắng Boss để xem phim chuyển vùng. Trong danh sách màn, chọn **Xem phim chuyển vùng** để xem lại. Khi đủ 16 mảnh, chọn **Xem phim kết thúc** ở màn chiến thắng hoặc trên trang chủ. Các đoạn phim chạy trực tiếp trong trình duyệt. Phần lời mới trong cinema.ts dùng cùng giọng Piper nêu trên.
+
+## Trang bị và kỹ năng chiến đấu
+
+Mở **Cửa hàng → Xưởng nâng cấp**. Mỗi tài khoản bắt đầu với một lõi, nhận thêm một lõi sau mỗi năm màn khác nhau đã hoàn thành, tối đa 15 lõi. Tiến trình cũ được tính. Mỗi cấp dùng một lõi, tối đa năm cấp mỗi món. Giáp tăng 15 máu, pháo tăng 8 sát thương và bộ sửa chữa tăng 7 máu hồi mỗi cấp. Khi dựng máy chủ riêng, áp dụng thêm supabase/migrations/20261231135934_robot_equipment.sql sau các migration trước.
+
+Khi đấu Boss, mỗi lần bắn pháo, bật khiên hoặc sửa chữa tốn một năng lượng. Mỗi lần Boss tấn công hoặc phản đòn đúng hồi một năng lượng, tối đa ba. Pháo và phản đòn đưa Boss xuống thấp nhất 1 HP. Chỉ lời giải Python đúng mới kết thúc trận, kể cả khi Boss còn đầy máu. Khi robot hết máu, khởi động lại trận giữ nguyên mã và số gợi ý đã dùng. Chạy thử không tiêu hao máu. Các kỹ năng không thay đổi điểm bài tập hay thi đấu.
+
+Dùng node battle-test.mjs trên máy chủ xem trước cổng 4173 để kiểm tra giao diện, trang bị khách và trận Boss.
