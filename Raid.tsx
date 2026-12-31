@@ -1,3 +1,4 @@
+import Tournament,{type Cup} from './Tournament'
 import React,{useState,useEffect,useRef} from 'react'
 import {ShieldCheck,Users,RefreshCw} from 'lucide-react'
 import {db,type Task} from './School'
@@ -18,13 +19,15 @@ const bossName=(n:number)=>lessons[n*5+4][0]
 const difficulty=(n:number)=>Math.floor(n*3/16)
 const tier=(n:number)=>['Cơ bản','Vận dụng','Thử thách'][difficulty(n)]
 const errors:Record<string,string>={
- already:'Bạn đã có tổ đội. Hãy quay lại phòng đang mở.',full:'Đội đã đủ 4 người.',
+ already:'Bạn đã có tổ đội. Hãy quay lại phòng đang mở.',teams:'Cần ít nhất hai đội đủ người.',duplicate:'Tên đội đã được dùng.',full:'Đội đã đủ người.',
  closed:'Trận đấu đã kết thúc.',denied:'Phòng đã thay đổi hoặc bạn không còn quyền tham gia.',
  size:'Cần 2 đến 4 học sinh.',unavailable:'Không thể cấp khiên lúc này.'
 }
 export default function Raid({room,teacher,back,refreshGold}:{
  room:{id:string;title:string};teacher:boolean;back:()=>void;refreshGold:()=>void
 }){
+ const [cup,setCup]=useState(''),[cups,setCups]=useState<Cup[]>([]),[event,setEvent]=useState<Cup|null>(null)
+ function enter(id:string){setCup(id);setEvent(null);open('')}
  const [game,select]=useState(''),[boss,choose]=useState(0)
  const [list,setList]=useState<Group[]>([]),[view,setView]=useState<State|null>(null)
  const [error,warn]=useState(''),[busy,wait]=useState(false),[sending,send]=useState(false)
@@ -41,7 +44,7 @@ export default function Raid({room,teacher,back,refreshGold}:{
    window.scrollTo(0,0)
  }
  async function api(op:string,args:object={}){
-   const result=await db.rpc('team_raid',{op,args:{room:room.id,game:game||null,...args}})
+   const result=await db.rpc('team_raid',{op,args:{room:room.id,cup:cup||null,game:game||null,...args}})
    if(result.error)throw Error(errors[result.error.message]||'Không thể kết nối tổ đội.')
    return result.data
  }
@@ -63,7 +66,22 @@ export default function Raid({room,teacher,back,refreshGold}:{
    let active=true,timer=0
    async function load(){
      try{
-       const data=await api(game?'state':'list')
+       let data
+       if(cup){
+         const current:Cup=await api('cup_state')
+         if(!active)return
+         const clock=current as Cup&{ends:string;now:string}
+         current.deadline=performance.now()+Date.parse(clock.ends)-Date.parse(clock.now)
+         setEvent(current)
+         const id=current.phase==='waiting'?'':current.teams.find(t=>t.joined)?.id||''
+         if(id!==game){open(id);return}
+         if(game)data=await api('state')
+       }else if(game)data=await api('state')
+       else{
+         const [rooms,events]=await Promise.all([api('list'),api('cup_list')])
+         if(!active)return
+         setCups(events);data=rooms
+       }
        if(!active)return
        if(game){
          const old=previous.current
@@ -74,18 +92,19 @@ export default function Raid({room,teacher,back,refreshGold}:{
          else if(old&&data.remaining<old.remaining)cue('blast')
          previous.current=data
          setView(data)
-       }else setList(data)
+       }else if(!cup)setList(data)
        setReady(true);network(false)
      }catch{if(active)network(true)}
      if(active)timer=window.setTimeout(load,live?7000:3000)
    }
    void load()
    return ()=>{active=false;clearTimeout(timer)}
- },[room.id,game,version,live])
+ },[room.id,cup,game,version,live])
  async function action(op:string,args:object={}){
    wait(true);warn('')
    try{
      const id=await api(op,args)
+     if(op==='cup_create')enter(id)
      if(op==='create')open(id)
      if(op==='leave'||op==='close')open('')
      broadcast()
@@ -94,14 +113,15 @@ export default function Raid({room,teacher,back,refreshGold}:{
  const task=view&&me&&me.slot!==null?bank[difficulty(view.boss)*4+me.slot]:null
  return <div className="school raid">
    <div className="bench">
-     <button disabled={sending||busy} onClick={()=>game?open(''):back()}>{game?'← Danh sách đội':'← Về lớp học'}</button>
+     <button disabled={sending||busy} onClick={()=>cup?enter(''):game?open(''):back()}>{cup?'← Các giải đấu':game?'← Danh sách đội':'← Về lớp học'}</button>
      <button className="link" onClick={refresh}><RefreshCw/>{offline?'Kết nối lại':live?'Trực tiếp':'Tự cập nhật'}</button>
    </div>
    <h2><Users/>Tổ đội săn Boss · {room.title}</h2>
    {offline&&<p role="alert">Kết nối gián đoạn. Đang thử lại, dữ liệu có thể cũ.</p>}
    {error&&<p role="alert">{error}</p>}
    {!ready&&!offline&&<p>Đang tải tổ đội…</p>}
-   {!game&&<>
+   {(!cup&&!game||event)&&<Tournament {...{teacher,busy,cups,event,enter,action,refresh}} label={i=>bossName(i)+' · '+tier(i)}/>}
+   {!game&&!cup&&<>
      <article>
        <h3>Lập đội 2–4 học sinh</h3>
        <p>Mỗi người giải một bài Python khác nhau. Cả đội vượt hết test để hạ Boss. Mỗi thành viên được 10 vàng cho lần thắng đầu tiên trước từng Boss tổ đội.</p>
@@ -146,12 +166,12 @@ export default function Raid({room,teacher,back,refreshGold}:{
           {p.solved?<strong>✓ Đã giải {p.reward?'· +10 vàng':''}</strong>:
             playing&&me&&!p.me&&!me.helped&&!p.shield?<button disabled={busy||sending} onClick={()=>action('help',{slot:p.slot})}><ShieldCheck/>Tặng khiên</button>:null}
        </div>)}
-       {(playing||view.phase==='waiting')&&(view.canClose||playing&&me)&&
+       {!cup&&(playing||view.phase==='waiting')&&(view.canClose||playing&&me)&&
         <button className="link mt-4" disabled={busy||sending} onClick={()=>{if(confirm('Kết thúc trận cho cả đội? Trận đang chơi sẽ không có thưởng.'))void action('close')}}>Đóng phòng cho cả đội</button>}
      </article>
      {playing&&me?.solved&&<p>Đã phá phần giáp của bạn! Hãy hỗ trợ đồng đội trong lúc chờ.</p>}
      {playing&&me&&task&&<Homework key={game} task={{...task,level:null,due:null,note:'',created:''} as Task}
-       initial={drafts.current[game]??task.starter} back={()=>open('')}
+       initial={drafts.current[game]??task.starter} back={()=>cup?enter(''):open('')}
        match={{team:true,closed:me.solved,busy:send,draft:s=>{drafts.current[game]=s},
         submit:async source=>{
           try{return await judge({room:room.id,game,index:me.slot,source})}finally{broadcast()}

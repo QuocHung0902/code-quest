@@ -30,3 +30,13 @@
 .raidMember{justify-content:flex-start}
 .raidMember strong{font-size:13px}
 .raid .raidStage>div:last-child progress{accent-color:#ff7983}
+.raid .cup{background:linear-gradient(130deg,#132e50,#302456);margin-bottom:18px;overflow-wrap:anywhere}
+.cup .raidSetup,.cup h3{margin:12px 0}
+.cup label{flex:1 1 140px;min-width:0}
+.cup :is(input,select){display:block;width:100%;min-width:0;max-width:100%}
+.cup .mission,.cupRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cupRow{border-radius:12px;margin-top:8px;background:#081932b3;padding:12px;border:1px solid #53709a}
+.cupRow.mine{border-color:#59e8d0}
+.cupRow div:first-of-type{flex:1 1 110px}
+.cupRow small{display:block;color:#bcd5ee}
+.cup strong{font-size:1.3rem;color:#ffdc68;font-variant-numeric:tabular-nums}
